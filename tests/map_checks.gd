@@ -65,12 +65,84 @@ func run() -> void:
 	ui.world.advance(6500-ui.world.time_seconds)
 	ui._refresh()
 	check("07:48:20" in ui.get_node("Bar/Clock").text,"clock at 6500 seconds")
+	var editor = ui.get_node("Tools")
+	ui.get_node("Bar/Editor").button_pressed = true
+	var t_before: int = ui.world.time_seconds
+	ui._process(20)
+	check(ui.world.time_seconds==t_before,"clock paused while editing")
+	editor.place.button_pressed = true
+	editor.handle(event,Vector2(318,371))
+	var new_tree: Sprite2D = editor.selected
+	check(new_tree != null and new_tree.position == Vector2(318,371),"place object")
+	var id: String = new_tree.get_meta("object_id")
+	editor.scale_box.value = 73
+	editor.layers.value = 10
+	editor.mirror_h.button_pressed = true
+	editor.mirror_v.button_pressed = true
+	check(is_equal_approx(new_tree.scale.x,0.73) and new_tree.z_index==10 and new_tree.flip_h and new_tree.flip_v,"edit object properties")
+	check(ui.objects.pick(new_tree.position+Vector2(0,-4))==new_tree or ui.objects.pick(new_tree.position+Vector2(0,-65))==new_tree,"object picking")
+	var start_count: int = v.data.zones.size()
+	editor.brush.select(1)
+	editor.handle(event,Vector2(1440,620))
+	editor.handle(event,Vector2(1480,665))
+	check(v.data.zones.size()==start_count+1 and v.terrain_at(Vector2(1460,640))=="forest","paint terrain")
+	var tmp := "user://editor-test-%s.json" % OS.get_process_id()
+	check(ui.objects.save_layout(tmp)==OK and ui.objects.save_layout(tmp)==OK,"save and replace")
+	var restored = ui.Objects.new()
+	restored.setup(ui.valley.data,ui.valley.bounds,tmp)
+	var loaded: Sprite2D = restored.sprites[id]
+	check(loaded.position==new_tree.position and loaded.flip_h and loaded.flip_v and loaded.z_index==10 and loaded.scale==new_tree.scale,"reload exact placement")
+	check(restored.map_data.zones.size()==start_count+1,"persist painted surface")
+	editor.brush.select(editor.brush.item_count-1)
+	editor.handle(event,Vector2(1460,640))
+	check(v.data.zones.size()==start_count,"erase terrain")
+	editor.brush.select(0)
+	restored.free()
+	DirAccess.remove_absolute(tmp)
+	new_tree.flip_h = false
+	new_tree.flip_v = false
+	new_tree.z_index = 5
+	ui.get_node("Bar/Editor").button_pressed = false
+	check(v.factor_at(Vector2(245,150)) < v.data.field_factor,"forest slows movement")
+	check(v.factor_at(Vector2(650,400)) < v.data.field_factor,"marsh slows movement")
+	check(v.factor_at(Vector2(1150,390)) < v.factor_at(Vector2(1000,350)),"mountain forest overlap")
+	for blocked in [Vector2(810,380),Vector2(300,480)]:
+		check(not v.walkable(blocked),"blocked terrain")
+	var detour := v.route(Vector2(760,390),Vector2(910,390),2)
+	check(not detour.is_empty(),"route around marsh")
+	for i in range(1,detour.points.size()):
+		for j in 21: check(v.walkable(detour.points[i-1].lerp(detour.points[i],j/20.0)),"route avoids deep marsh")
+	ui.set_zoom(false,Vector2(1810,960))
+	check(ui.camera.position.x>1000 and ui.camera.position.y>650,"camera reaches far corner")
+	# Compare against forced layers in an empty patch so unrelated foreground sprites
+	# cannot change the reference image when the cart changes its layer.
+	new_tree.position = Vector2(1450,670)
+	ui.set_zoom(false,new_tree.position)
 	if "--preview" in OS.get_cmdline_user_args():
-		ui.group.position = Vector2(270,265)
-		ui.order(b)
-		ui.set_zoom(true,Vector2(350,260))
+		for side in [-1,1]:
+			ui.group.position = new_tree.position+Vector2(0,4*side)
+			ui._refresh()
+			await process_frame
+			var natural := await crop_at(ui,new_tree.position)
+			ui.cart.z_index = 5+side
+			var expected := await crop_at(ui,new_tree.position)
+			ui.cart.z_index = 5-side
+			var reversed := await crop_at(ui,new_tree.position)
+			check(natural.get_data()==expected.get_data() and natural.get_data()!=reversed.get_data(),"depth side=%d expected=%s distinct=%s" % [side,natural.get_data()==expected.get_data(),natural.get_data()!=reversed.get_data()])
+			ui.cart.z_index = 5
+		ui.get_node("Bar/Editor").button_pressed = true
+		editor.choose(new_tree)
+		ui.set_zoom(true,new_tree.position)
 		await RenderingServer.frame_post_draw
-		var frame := root.get_texture().get_image()
-		check(frame.save_png("res://map-preview.png")==OK,"save rendered preview")
+		check(root.get_texture().get_image().save_png("res://map-preview.png")==OK,"editor screenshot")
 	print("Map checks: ",failed," failed")
 	quit(1 if failed else 0)
+
+func crop_at(ui, pos: Vector2) -> Image:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var view: SubViewport = ui.get_node("Frame/View")
+	var center: Vector2 = view.get_canvas_transform()*pos
+	return view.get_texture().get_image().get_region(Rect2i(Vector2i(center)-Vector2i(40,45),Vector2i(80,60)))
