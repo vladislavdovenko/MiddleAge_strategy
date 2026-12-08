@@ -1,0 +1,23 @@
+name: Project 0.2.0 economy integration
+on:
+  push:
+    branches: [project-0.2.0, economy-iteration-2, project-0.2.0-economy-iteration-02]
+    paths: ['Engine/**', 'Apps/Headless/**', 'tests/Integration/**', 'Content/Campaigns/EconomyTest/**', '.github/workflows/economy-ci.yml']
+  workflow_dispatch:
+jobs:
+  economy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet build Apps/Headless/Economy.Headless.csproj -c Release
+      - run: dotnet run --project Engine/Models/Resources/Tests/Resources.Tests.csproj -c Release -- "$PWD/Engine/Models/Resources/Data"
+      - run: dotnet run --project tests/Integration/Economy.Integration.csproj -c Release -- "$PWD"
+      - run: dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --hours 72 --out out/economy-smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: economy-smoke
+          path: out/economy-smoke

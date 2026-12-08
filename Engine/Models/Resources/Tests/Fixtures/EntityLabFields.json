@@ -1,0 +1,46 @@
+{
+  "Food": {
+    "name": "Їжа",
+    "color": "#e5bb65",
+    "model": 1,
+    "mobility": 0.24,
+    "alpha": 1,
+    "beta": 0.7,
+    "diagonals": true,
+    "prevent_corner_cut": true,
+    "saturating": true
+  },
+  "Water": {
+    "name": "Вода",
+    "color": "#6fbcd6",
+    "model": 3,
+    "mobility": 1.44,
+    "alpha": 1,
+    "beta": 0.7,
+    "diagonals": true,
+    "prevent_corner_cut": true,
+    "saturating": true
+  },
+  "Wood": {
+    "name": "Деревина",
+    "color": "#9ec081",
+    "model": 3,
+    "mobility": 1.44,
+    "alpha": 1,
+    "beta": 0.7,
+    "diagonals": true,
+    "prevent_corner_cut": true,
+    "saturating": true
+  },
+  "Goods": {
+    "name": "Вироби",
+    "color": "#ca9bdc",
+    "model": 3,
+    "mobility": 1.44,
+    "alpha": 1,
+    "beta": 0.7,
+    "diagonals": true,
+    "prevent_corner_cut": true,
+    "saturating": true
+  }
+}

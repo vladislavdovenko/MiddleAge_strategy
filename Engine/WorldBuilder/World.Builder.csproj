@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><LangVersion>12</LangVersion></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../WorldGenerator/World.Generator.csproj" /><ProjectReference Include="../WorldSimulator/World.Simulator.csproj" /><ProjectReference Include="../Interactions/World.Interactions.csproj" /><ProjectReference Include="../Models/Resources/Core/Resources.Core.csproj" /><ProjectReference Include="../Models/WorldObjects/Core/WorldObjects.Core.csproj" /><ProjectReference Include="../Models/Economy/Core/Economy.Core.csproj" /><ProjectReference Include="../Models/Knowledge/Core/Knowledge.Core.csproj" /><ProjectReference Include="../Models/Routing/Core/Routing.Core.csproj" /></ItemGroup>
+</Project>

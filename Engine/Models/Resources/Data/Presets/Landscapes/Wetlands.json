@@ -1,0 +1,24 @@
+{
+  "id": "Wetlands",
+  "name": "Заболочений край",
+  "description": "Болота та сухі острови",
+  "regionSize": 12,
+  "rules": [
+    {
+      "terrainId": "swamp",
+      "weight": 7,
+      "clustering": 1
+    },
+    {
+      "terrainId": "meadow",
+      "weight": 3,
+      "clustering": 1
+    },
+    {
+      "terrainId": "forest",
+      "weight": 1,
+      "clustering": 1
+    }
+  ],
+  "river": true
+}

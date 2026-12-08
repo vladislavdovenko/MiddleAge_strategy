@@ -1,0 +1,20 @@
+{
+  "legacyArchive": "ResourceLab_v0.4.1_STEP00.1_source.zip",
+  "legacySha256": "a31e87ad229a7f314b8a8200d1f210815705c727e210658a5de0dcd7f8ebe14b",
+  "legacyKernelSha256": "5c312b050892fcbfbb7227b67930833d62e7af1d56751bd5f424ec7d8bb87b35",
+  "entityArchive": "EntityLab_07_source.zip",
+  "entitySha256": "e3257a1d7611d8ad5e55a98798bd21440f31843f0b00b0d63311849172208e87",
+  "entityKernelSha256": "83fbdc6ca9c675b8d2080d54c6a0ea77fee8be558ce1db2624200dfd5c70514a",
+  "timeNormalization": {
+    "legacyOldTimeUnitHours": 1,
+    "entityOldTimeUnitHours": 6
+  },
+  "terrainAliases": {
+    "Marsh": "swamp",
+    "Town": "settlement"
+  },
+  "resourceAliases": {
+    "Legacy Зерно": "food",
+    "Entity Food": "food"
+  }
+}

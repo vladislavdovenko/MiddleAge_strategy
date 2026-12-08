@@ -1,0 +1,78 @@
+{
+  "id": "InfluenceDemo",
+  "name": "Конкурентні впливи",
+  "description": "Experimental proportional absolute displacement",
+  "layers": {
+    "influence_a": {
+      "diffusion": true,
+      "generate": true,
+      "retention": false,
+      "absorption": false,
+      "spoilage": true,
+      "directional": true,
+      "diagonals": true,
+      "preventCornerCut": true,
+      "consumption": false,
+      "production": true,
+      "model": "B",
+      "generationModel": "Constant",
+      "mobility": 0.12,
+      "alpha": 1,
+      "beta": 0.7,
+      "formula": "k * pow(h, 1-beta) * pow(ci, beta) * pow(ds, alpha)",
+      "storage": true,
+      "transfers": true
+    },
+    "influence_b": {
+      "diffusion": true,
+      "generate": true,
+      "retention": false,
+      "absorption": false,
+      "spoilage": true,
+      "directional": true,
+      "diagonals": true,
+      "preventCornerCut": true,
+      "consumption": false,
+      "production": true,
+      "model": "B",
+      "generationModel": "Constant",
+      "mobility": 0.12,
+      "alpha": 1,
+      "beta": 0.7,
+      "formula": "k * pow(h, 1-beta) * pow(ci, beta) * pow(ds, alpha)",
+      "storage": true,
+      "transfers": true
+    },
+    "influence_neutral": {
+      "diffusion": true,
+      "generate": true,
+      "retention": false,
+      "absorption": false,
+      "spoilage": true,
+      "directional": true,
+      "diagonals": true,
+      "preventCornerCut": true,
+      "consumption": false,
+      "production": true,
+      "model": "B",
+      "generationModel": "Constant",
+      "mobility": 0.12,
+      "alpha": 1,
+      "beta": 0.7,
+      "formula": "k * pow(h, 1-beta) * pow(ci, beta) * pow(ds, alpha)",
+      "storage": true,
+      "transfers": true
+    }
+  },
+  "influenceGroups": [
+    {
+      "id": "political_demo",
+      "capacity": 100,
+      "resourceIds": [
+        "influence_a",
+        "influence_b",
+        "influence_neutral"
+      ]
+    }
+  ]
+}

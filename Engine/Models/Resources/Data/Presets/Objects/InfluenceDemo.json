@@ -1,0 +1,29 @@
+{
+  "id": "InfluenceDemo",
+  "name": "Джерела впливу",
+  "description": "Abstract sources per hour",
+  "types": [
+    {
+      "id": "source_a",
+      "name": "Джерело A",
+      "inputs": [],
+      "outputs": [
+        {
+          "resourceId": "influence_a",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "source_b",
+      "name": "Джерело B",
+      "inputs": [],
+      "outputs": [
+        {
+          "resourceId": "influence_b",
+          "amount": 10
+        }
+      ]
+    }
+  ]
+}

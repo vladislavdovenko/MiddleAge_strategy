@@ -1,3 +1,6 @@
 .godot/
 build/
 export_credentials.cfg
+**/bin/
+**/obj/
+out/

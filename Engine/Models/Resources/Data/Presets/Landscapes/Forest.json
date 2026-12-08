@@ -1,0 +1,19 @@
+{
+  "id": "Forest",
+  "name": "Лісовий край",
+  "description": "Ліси та галявини",
+  "regionSize": 18,
+  "rules": [
+    {
+      "terrainId": "forest",
+      "weight": 8,
+      "clustering": 1
+    },
+    {
+      "terrainId": "meadow",
+      "weight": 2,
+      "clustering": 1
+    }
+  ],
+  "river": false
+}

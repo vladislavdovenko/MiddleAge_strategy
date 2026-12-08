@@ -1,0 +1,13 @@
+{
+  "id": "EntityLab07",
+  "name": "Entity Lab 07 parameters",
+  "terrainPresetId": "EntityLab07",
+  "physicsPresetId": "EntityLab07",
+  "objectPresetId": "Empty",
+  "width": 40,
+  "height": 30,
+  "cellMeters": 250,
+  "stepHours": 1,
+  "seed": 1,
+  "fillTerrainId": "meadow"
+}
