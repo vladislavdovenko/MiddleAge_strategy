@@ -8,7 +8,9 @@ public sealed partial class EconomicInteractions
         double capacity=R.GetInfluenceGroups().Single(g=>g.Id=="political").Capacity;return estates.Where(x=>x.Weight>0).Select(x=>(x.Estate,x.Weight/capacity)).ToArray();}
     private double PaidQuantity(Site payer,int cell,string r,double desired,string? store,string reason){
         double q=Math.Min(Math.Max(0,desired),R.Stock(cell,r));if(store!=null)q=Math.Min(q,R.Room(store,r));if(q<=0)return 0;
-        double price=economy.GetMarket(payer.Id,r)?.Ask??S.BasePrice*S.ResourceBasePriceMultipliers.GetValueOrDefault(r,1);var shares=PaymentShares(cell).Where(x=>x.Estate.Id!=payer.Id).ToArray();double unit=price*shares.Sum(x=>x.Weight);
+        double price=economy.GetMarket(payer.Id,r)?.Ask??S.BasePrice*S.ResourceBasePriceMultipliers.GetValueOrDefault(r,1);// Own cultivated food is exempt from local access payment; periodic rent remains unchanged.
+        bool ownFieldFood=r==Food&&objects.Fields().Any(f=>f.Cell==cell&&f.VillageId==payer.Id);
+        var shares=PaymentShares(cell).Where(x=>!ownFieldFood&&x.Estate.Id!=payer.Id).ToArray();double unit=price*shares.Sum(x=>x.Weight);
         if(unit>0)q=Math.Min(q,(double)economy.Money(payer.Id)/unit);if(q<=0)return 0;
         var payments=shares.Select(x=>(x.Estate.Id,Amount:Coin(q*price*x.Weight))).ToArray();if(payments.Sum(x=>x.Amount)>economy.Money(payer.Id))return 0;
         if(store==null)R.RemoveResource(cell,r,q,reason);else R.CollectIntoStore(cell,store,r,q,reason);
