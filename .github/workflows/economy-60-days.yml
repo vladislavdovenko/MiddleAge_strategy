@@ -1,0 +1,33 @@
+name: Economy 02 - 60 day experiment
+on:
+  push:
+    branches: [test/economy-02-60-days]
+    paths: ['.github/workflows/economy-60-days.yml']
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --hours 1440 --sample-hours 24 --out out/economy-60
+      - name: Summarize settlement results
+        if: always()
+        run: |
+          python - <<'PY'
+          import csv, pathlib, collections
+          p=pathlib.Path('out/economy-60')
+          if not (p/'history.csv').exists(): raise SystemExit('No simulation output')
+          rows=list(csv.DictReader((p/'history.csv').open()))
+          print('TOTALS:', rows[0],rows[-1])
+          sites=list(csv.DictReader((p/'sites.csv').open()))
+          for row in sites:
+              if row['hour'] in (rows[0]['hour'],rows[-1]['hour']): print('SITE:',row)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: economy-60-days
+          path: out/economy-60
