@@ -538,3 +538,7 @@ CLI: `--root path` — корінь, `--config path` — сценарій, `--se
 Авторитетні сигнатури: `Engine/Contracts/WorldModule.cs`, `Engine/Models/*/API/*.cs`; алгоритми: відповідні Core-файли та `Engine/Interactions/*.cs`; параметри: JSON у Data і Content. Попередній `Economy-iteration-01.md` збережено як історичне пояснення першої ітерації, його застарілі формулювання (Objects, Economy з маршрутизацією/демографією, перший засів) не переважають цю редакцію. `Resources/Docs/Resource_API.md` та `Architecture_and_Physics.md` — детальна історія NG. Цей документ узгоджує їх з реальним кодом поточного рефакторингу; якщо знайдено розбіжність, зафіксувати її, а не мовчки змінити раніше погоджений закон.
 
 Resource Lab rev2.2 підтримує вибір сумісних пресетів, початкові запаси комірок, перетягування об’єктів, захист ручних змін і крок із точністю до секунди. Редактори залежностей генерації та каналів сховища Economy Iteration 02 доступні в тому самому клієнті. Формат збережень без змін.
+
+
+## Experimental own-field food exemption (60-day control)
+For the diagnostic branch only, a village's food consumption and collection on its own registered fields are exempt from local influence payments. Existing stock/room constraints, household reserves, periodic rent, outside-field payments, prices, physics and trade remain unchanged. Entitlement uses current cell ownership, not resource provenance. No production balance change is approved by this experiment.
