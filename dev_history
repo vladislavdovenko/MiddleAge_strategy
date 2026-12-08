@@ -34,3 +34,5 @@
 
 2026-12-08 — інтеграція Economy Iteration 02 та Resource Lab UX rev2.2. За погодженим правилом насичення й усі залежності читають stocks на початок кроку; розрахунок втрат не змінює цю базу. Збережено оригінальні Python-вектори. Додано окремий тест із втратами обох ресурсів та двома порядками шарів. Перенесено клієнтські виправлення rev2.2 зі збереженням редакторів залежностей і каналів сховища. Статичний валідатор знає woodland та додаткові поля економічних профілів. Формат save і ставки економіки без змін.
 Перевірки: ресурсне ядро 33/33, інтеграція 24/24, стандартний світ 72 год, статична перевірка даних, незалежна Python-перевірка 2000 конфігурацій, старі Godot-тести 0 помилок, Godot editor_flow 1440×900 та 1920×1080 і preset_compatibility успішні без графічного вікна. Річний баланс не оцінювали. Включено CI для цільової гілки.
+
+2026-12-09 — Experimental 60-day own-field food exemption. Local payment waived only for food on fields registered to the consuming/collecting village; rent and all other settings unchanged. Separate diagnostic branch, CI pending.
