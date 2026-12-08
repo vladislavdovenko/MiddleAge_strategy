@@ -1,0 +1,24 @@
+{
+  "id": "Plains",
+  "name": "Рівнинний край",
+  "description": "Дикі луки та лісові масиви",
+  "regionSize": 14,
+  "rules": [
+    {
+      "terrainId": "meadow",
+      "weight": 8,
+      "clustering": 1
+    },
+    {
+      "terrainId": "forest",
+      "weight": 2,
+      "clustering": 1
+    },
+    {
+      "terrainId": "swamp",
+      "weight": 0.3,
+      "clustering": 1
+    }
+  ],
+  "river": false
+}

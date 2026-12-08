@@ -1,0 +1,13 @@
+{
+  "id": "Legacy",
+  "name": "Resource Lab Legacy",
+  "terrainPresetId": "Legacy",
+  "physicsPresetId": "Legacy",
+  "objectPresetId": "Legacy",
+  "width": 31,
+  "height": 21,
+  "cellMeters": 250,
+  "stepHours": 1,
+  "seed": 1,
+  "fillTerrainId": "field"
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "id": "field",
+    "name": "Поле",
+    "color": "#647F65"
+  },
+  {
+    "id": "road",
+    "name": "Дорога",
+    "color": "#B09A72"
+  },
+  {
+    "id": "forest",
+    "name": "Ліс",
+    "color": "#365C49"
+  },
+  {
+    "id": "mountain",
+    "name": "Гори",
+    "color": "#787980"
+  },
+  {
+    "id": "river",
+    "name": "Річка",
+    "color": "#315E82"
+  },
+  {
+    "id": "bridge",
+    "name": "Міст",
+    "color": "#BB9969"
+  },
+  {
+    "id": "swamp",
+    "name": "Болото",
+    "color": "#52665B"
+  },
+  {
+    "id": "settlement",
+    "name": "Поселення",
+    "color": "#926C4E"
+  },
+  {
+    "id": "meadow",
+    "name": "Луки",
+    "color": "#82A579"
+  },
+  {
+    "id": "pasture",
+    "name": "Пасовище",
+    "color": "#9EAC72"
+  },
+  {
+    "id": "woodland",
+    "name": "Лісове господарство",
+    "color": "#517B42"
+  }
+]

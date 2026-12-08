@@ -1,0 +1,24 @@
+{
+  "id": "Mountains",
+  "name": "Гірський край",
+  "description": "Гори, ліси, долини",
+  "regionSize": 22,
+  "rules": [
+    {
+      "terrainId": "mountain",
+      "weight": 7,
+      "clustering": 1
+    },
+    {
+      "terrainId": "forest",
+      "weight": 3,
+      "clustering": 1
+    },
+    {
+      "terrainId": "meadow",
+      "weight": 2,
+      "clustering": 1
+    }
+  ],
+  "river": false
+}

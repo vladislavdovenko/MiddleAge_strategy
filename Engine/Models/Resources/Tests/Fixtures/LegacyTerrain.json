@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "new_type_defaults": {
+    "color": "#759080",
+    "properties": {
+      "capacity": 100,
+      "p": 1,
+      "generation": 0,
+      "flat": 0.0,
+      "decay": 0.002,
+      "east": 1.0,
+      "west": 1.0,
+      "north": 1.0,
+      "south": 1.0
+    }
+  },
+  "terrain_types": [
+    {
+      "id": "field",
+      "name": "Поле",
+      "color": "#647F65",
+      "properties": {
+        "capacity": 100.0,
+        "p": 1.0,
+        "generation": 0,
+        "flat": 0.0,
+        "decay": 0.002,
+        "east": 1.0,
+        "west": 1.0,
+        "north": 1.0,
+        "south": 1.0
+      },
+      "resources": {
+        "Зерно": {
+          "generation": 0.1
+        },
+        "Деревина": {
+          "generation": 0.01
+        },
+        "Залізо": {},
+        "Вода": {
+          "generation": 0.02
+        },
+        "Дошки": {},
+        "Вироби": {}
+      }
+    },
+    {
+      "id": "road",
+      "name": "Дорога",
+      "color": "#B09A72",
+      "properties": {
+        "capacity": 70.0,
+        "p": 5.0,
+        "generation": 0,
+        "flat": 0.0,
+        "decay": 0.002,
+        "east": 1.0,
+        "west": 1.0,
+        "north": 1.0,
+        "south": 1.0
+      },
+      "resources": {
+        "Зерно": {
+          "generation": 0.02
+        },
+        "Деревина": {},
+        "Залізо": {},
+        "Вода": {
+          "generation": 0.01
+        },
+        "Дошки": {},
+        "Вироби": {}
+      }
+    },
+    {
+      "id": "forest",
+      "name": "Ліс",
+      "color": "#365C49",
+      "properties": {
+        "capacity": 100.0,
+        "p": 0.4,
+        "generation": 0,
+        "flat": 0.0,
+        "decay": 0.002,
+        "east": 1.0,
+        "west": 1.0,
+        "north": 1.0,
+        "south": 1.0
+      },
+      "resources": {
+        "Зерно": {
+          "generation": 0.15
+        },
+        "Деревина": {
+          "generation": 0.5
+        },
+        "Залізо": {},
+        "Вода": {
+          "generation": 0.03
+        },
+        "Дошки": {},
+        "Вироби": {}
+      }
+    },
+    {
+      "id": "mountain",
+      "name": "Гори",
+      "color": "#787980",
+      "properties": {
+        "capacity": 150.0,
+        "p": 0.15,
+        "generation": 0,
+        "flat": 0.0,
+        "decay": 0.002,
+        "east": 1.0,
+        "west": 1.0,
+        "north": 1.0,
+        "south": 1.0
+      },
+      "resources": {
+        "Зерно": {
+          "generation": 0.02
+        },
+        "Деревина": {
+          "generation": 0.01
+        },
+        "Залізо": {},
+        "Вода": {
+          "generation": 0.08
+        },
+        "Дошки": {},
+        "Вироби": {}
+      }
+    },
+    {
+      "id": "river",
+      "name": "Річка",
+      "color": "#315E82",
+      "properties": {
+        "capacity": 100.0,
+        "p": 0.0,
+        "generation": 0,
+        "flat": 0.0,
+        "decay": 0.002,
+        "east": 1.0,
+        "west": 1.0,
+        "north": 1.0,
+        "south": 1.0
+      },
+      "resources": {
+        "Зерно": {
+          "generation": 0.2
+        },
+        "Деревина": {},
+        "Залізо": {},
+        "Вода": {
+          "p": 1.5,
+          "generation": 5.0
+        },
+        "Дошки": {},
+        "Вироби": {}
+      }
+    },
+    {
+      "id": "bridge",
+      "name": "Міст",
+      "color": "#BB9969",
+      "properties": {
+        "capacity": 70.0,
+        "p": 5.0,
+        "generation": 0,
+        "flat": 0.0,
+        "decay": 0.002,
+        "east": 1.0,
+        "west": 1.0,
+        "north": 1.0,
+        "south": 1.0
+      },
+      "resources": {
+        "Зерно": {
+          "generation": 0.02
+        },
+        "Деревина": {},
+        "Залізо": {},
+        "Вода": {
+          "generation": 0.02
+        },
+        "Дошки": {},
+        "Вироби": {}
+      }
+    },
+    {
+      "id": "swamp",
+      "name": "Болото",
+      "color": "#52665B",
+      "properties": {
+        "capacity": 110.0,
+        "p": 0.05,
+        "generation": 0,
+        "flat": 0.0,
+        "decay": 0.002,
+        "east": 1.0,
+        "west": 1.0,
+        "north": 1.0,
+        "south": 1.0
+      },
+      "resources": {
+        "Зерно": {
+          "generation": 0.08
+        },
+        "Деревина": {
+          "generation": 0.05
+        },
+        "Залізо": {},
+        "Вода": {
+          "generation": 0.5
+        },
+        "Дошки": {},
+        "Вироби": {}
+      }
+    },
+    {
+      "id": "settlement",
+      "name": "Поселення",
+      "color": "#926C4E",
+      "properties": {
+        "capacity": 400.0,
+        "p": 1.0,
+        "generation": 0,
+        "flat": 0.0,
+        "decay": 0.002,
+        "east": 1.0,
+        "west": 1.0,
+        "north": 1.0,
+        "south": 1.0
+      },
+      "resources": {
+        "Зерно": {
+          "generation": 0.02
+        },
+        "Деревина": {
+          "generation": 0.01
+        },
+        "Залізо": {},
+        "Вода": {
+          "generation": 0.02
+        },
+        "Дошки": {},
+        "Вироби": {}
+      }
+    }
+  ]
+}

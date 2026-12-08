@@ -1,0 +1,13 @@
+{
+  "id": "NGStandard",
+  "name": "NG Standard",
+  "terrainPresetId": "NGStandard",
+  "physicsPresetId": "NGStandard",
+  "objectPresetId": "NGStandard",
+  "width": 100,
+  "height": 100,
+  "cellMeters": 250,
+  "stepHours": 1,
+  "seed": 42,
+  "fillTerrainId": "meadow"
+}

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><LangVersion>12</LangVersion></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../Models/Resources/API/Resources.API.csproj" /><ProjectReference Include="../Models/Resources/Support/Resources.Support.csproj" /><ProjectReference Include="../Models/WorldObjects/API/WorldObjects.API.csproj" /><ProjectReference Include="../Models/Economy/API/Economy.API.csproj" /><ProjectReference Include="../Models/Routing/API/Routing.API.csproj" /></ItemGroup>
+</Project>

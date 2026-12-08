@@ -1,0 +1,166 @@
+{
+  "id": "NGStandard",
+  "name": "NG · стандартні об’єкти",
+  "description": "Legacy recipes; provisional hourly rates, not balanced",
+  "types": [
+    {
+      "id": "farm",
+      "name": "Ферма",
+      "inputs": [
+        {
+          "resourceId": "water",
+          "amount": 0.5
+        }
+      ],
+      "outputs": [
+        {
+          "resourceId": "food",
+          "amount": 8
+        }
+      ]
+    },
+    {
+      "id": "logging",
+      "name": "Лісозаготівля",
+      "inputs": [],
+      "outputs": [
+        {
+          "resourceId": "wood",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "sawmill",
+      "name": "Лісопильня",
+      "inputs": [
+        {
+          "resourceId": "wood",
+          "amount": 5
+        }
+      ],
+      "outputs": [
+        {
+          "resourceId": "boards",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "smithy",
+      "name": "Кузня",
+      "inputs": [
+        {
+          "resourceId": "iron",
+          "amount": 2
+        },
+        {
+          "resourceId": "wood",
+          "amount": 1
+        }
+      ],
+      "outputs": [
+        {
+          "resourceId": "goods",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "fishery",
+      "name": "Рибальство",
+      "inputs": [],
+      "outputs": [
+        {
+          "resourceId": "food",
+          "amount": 3
+        }
+      ]
+    },
+    {
+      "id": "settlement",
+      "name": "Поселення",
+      "inputs": [
+        {
+          "resourceId": "food",
+          "amount": 2
+        },
+        {
+          "resourceId": "water",
+          "amount": 1
+        },
+        {
+          "resourceId": "wood",
+          "amount": 0.2
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": "unit",
+      "name": "Загін",
+      "inputs": [
+        {
+          "resourceId": "food",
+          "amount": 0.8
+        },
+        {
+          "resourceId": "water",
+          "amount": 0.5
+        },
+        {
+          "resourceId": "wood",
+          "amount": 0.05
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": "well",
+      "name": "Криниця",
+      "inputs": [],
+      "outputs": [
+        {
+          "resourceId": "water",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "name": "Сховище",
+      "inputs": [],
+      "outputs": [],
+      "storage": [
+        {
+          "resourceId": "food",
+          "capacity": 500,
+          "intakePerHour": 30,
+          "releasePerHour": 20
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "name": "Генератор їжі",
+      "inputs": [],
+      "outputs": [
+        {
+          "resourceId": "food",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "sink",
+      "name": "Поглинач їжі",
+      "inputs": [
+        {
+          "resourceId": "food",
+          "amount": 1
+        }
+      ],
+      "outputs": []
+    }
+  ]
+}

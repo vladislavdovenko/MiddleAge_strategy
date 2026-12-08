@@ -1,0 +1,14 @@
+{
+  "id": "Uniform",
+  "name": "Лабораторний полігон",
+  "description": "Однорідні луки",
+  "regionSize": 12,
+  "rules": [
+    {
+      "terrainId": "meadow",
+      "weight": 1,
+      "clustering": 1
+    }
+  ],
+  "river": false
+}

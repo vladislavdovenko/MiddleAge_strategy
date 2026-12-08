@@ -1,0 +1,31 @@
+using Routing.API;
+using Routing.Core;
+using System.Globalization;
+using Economy.API;
+using Resources.Support;
+using World.Builder;
+using World.Generator;
+using World.Contracts;
+using WorldObjects.API;
+using System.Text.Json;
+
+string? Arg(string key){int i=Array.IndexOf(args,key);if(i<0)return null;if(i+1>=args.Length)throw new ArgumentException("Missing value for "+key);return args[i+1];}
+string FindRoot(){string? explicitRoot=Arg("--root");if(explicitRoot!=null)return Path.GetFullPath(explicitRoot);foreach(var start in new[]{Environment.CurrentDirectory,AppContext.BaseDirectory})for(var d=new DirectoryInfo(start);d!=null;d=d.Parent)if(File.Exists(Path.Combine(d.FullName,"Content","Campaigns","EconomyTest","Standard.json")))return d.FullName;throw new DirectoryNotFoundException("Run inside repository or pass --root");}
+if(args.Contains("--help")){Console.WriteLine("dotnet run --project Apps/Headless/Economy.Headless.csproj -- [--root path] [--config path] [--seed N] [--hours N] [--sample-hours N] [--out path] [--resume save.json] [--close-route ID]");return;}
+CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;CultureInfo.CurrentUICulture=CultureInfo.InvariantCulture;
+string root=FindRoot(),data=Path.Combine(root,"Engine","Models","Resources","Data"),outDir=Path.GetFullPath(Arg("--out")??Path.Combine(root,"out","economy"));Directory.CreateDirectory(outDir);
+double duration=double.Parse(Arg("--hours")??"720",CultureInfo.InvariantCulture),sample=double.Parse(Arg("--sample-hours")??"24",CultureInfo.InvariantCulture);if(!double.IsFinite(duration)||duration<0||!double.IsFinite(sample)||sample<=0)throw new ArgumentException("Invalid simulation duration/sample");
+BuiltWorld world;string? resume=Arg("--resume");if(resume!=null)world=WorldBuilder.Restore(Files.Read<SimulationSave>(resume));else{var g=Files.Read<GenerationSettings>(Arg("--config")??Path.Combine(root,"Content","Campaigns","EconomyTest","Standard.json"));if(Arg("--seed") is string seed)g=g with{Seed=int.Parse(seed,CultureInfo.InvariantCulture)};var e=Files.Read<EconomySettings>(Path.Combine(root,"Engine","Models","Economy","Data",Files.SafeName(Path.GetFileNameWithoutExtension(g.EconomyPreset))+".json"));world=WorldBuilder.Build(WorldGenerator.Generate(g,e,data,new TerrainGraphBuilder()),e,data);}
+if(Arg("--close-route") is string closed)world.Routing.SetRouteOpen(closed,false);
+using var totals=new StreamWriter(Path.Combine(outDir,"history.csv"));using var siteHistory=new StreamWriter(Path.Combine(outDir,"sites.csv"));using var eventLog=new StreamWriter(Path.Combine(outDir,"events.jsonl"));
+totals.WriteLine("hour,population,cities,villages,estates,fields,pending,caravans,money,food_field,food_stored,wood_total,goods_total,food_residual,births,deaths");siteHistory.WriteLine("hour,id,kind,population,coins,food,wood,goods,food_ask,food_bid,goods_ask,goods_bid,hunger_days,fields,caravans");
+long cursor=0;var history=new List<object>();
+void ExportEvents(){foreach(var e in world.Economy.Events(cursor)){eventLog.WriteLine(JsonSerializer.Serialize(e,StateJson.Options));cursor=e.Sequence;}eventLog.Flush();}
+void Sample(){double hour=world.Simulator.Hour;var sites=world.Objects.Sites();var fields=world.Objects.Fields();var trips=world.Economy.Caravans();var food=world.Resources.GetSummary("food");var wood=world.Resources.GetSummary("wood");var goods=world.Resources.GetSummary("goods");var demos=world.Objects.Demographics();long pop=sites.Sum(s=>(long)s.Population);totals.WriteLine(string.Join(",",new object[]{hour,pop,sites.Where(s=>s.Kind==SiteKind.City).Sum(s=>(long)s.Population),sites.Where(s=>s.Kind==SiteKind.Village).Sum(s=>(long)s.Population),sites.Where(s=>s.Kind==SiteKind.Estate).Sum(s=>(long)s.Population),fields.Length,world.Objects.Pending().Length,trips.Length,world.Economy.TotalMoney,food.Stock,food.IsolatedStock,wood.Stock+wood.IsolatedStock,goods.Stock+goods.IsolatedStock,food.Residual,demos.Sum(x=>x.Births),demos.Sum(x=>x.Deaths)}));totals.Flush();
+    foreach(var s in sites){var m=world.Economy.GetMarket(s.Id,"food")!;var g=world.Economy.GetMarket(s.Id,"goods")!;siteHistory.WriteLine(string.Join(",",new object[]{hour,s.Id,s.Kind,s.Population,world.Economy.Money(s.Id),world.Resources.GetStored(s.Id,"food"),world.Resources.GetStored(s.Id,"wood"),world.Resources.GetStored(s.Id,"goods"),m.Ask,m.Bid,g.Ask,g.Bid,world.Objects.GetDemography(s.Id).HungerDays,fields.Count(f=>f.VillageId==s.Id),trips.Count(c=>c.HomeId==s.Id)}));}siteHistory.Flush();
+    history.Add(new{hour,population=pop,fields=fields.Length,caravans=trips.Length,money=world.Economy.TotalMoney,food=food.Stock+food.IsolatedStock,goods=goods.Stock+goods.IsolatedStock});ExportEvents();Console.WriteLine($"h={hour:F1} population={pop} fields={fields.Length} pending={world.Objects.Pending().Length} trips={trips.Length} money={world.Economy.TotalMoney:F2} food={food.Stock+food.IsolatedStock:F1}");}
+Sample();double end=world.Simulator.Hour+duration;while(world.Simulator.Hour<end){world.Simulator.AdvanceTo(Math.Min(end,world.Simulator.Hour+sample));Sample();}
+Files.Write(Path.Combine(outDir,"world.save.json"),world.Capture());
+var rs=world.Resources;var currentSites=world.Objects.Sites();var caravanState=world.Economy.Caravans().Select(c=>new{trip=c,coins=world.Economy.Money(c.Id),cargo=world.Economy.Settings.TradeResources.ToDictionary(r=>r,r=>rs.GetStored(c.Id,r))}).ToArray();
+var info=new{hour=world.Simulator.Hour,width=rs.Width,height=rs.Height,cellMeters=world.Generation.CellMeters,terrain=rs.GetTerrainIds(),terrainTypes=rs.GetTerrains(),layers=rs.GetResources().ToDictionary(r=>r.Id,r=>rs.GetStocks(r.Id)),sites=currentSites.Select(s=>new{site=s,coins=world.Economy.Money(s.Id),stores=world.Economy.Settings.TradeResources.ToDictionary(r=>r,r=>rs.GetStored(s.Id,r)),market=world.Economy.Markets().Where(m=>m.SiteId==s.Id).ToArray(),knowledge=world.Knowledge.Known(s.Id),demography=world.Objects.GetDemography(s.Id)}).ToArray(),fields=world.Objects.Fields(),pending=world.Objects.Pending(),routes=world.Routing.Routes(),caravans=caravanState,events=world.Economy.Events(),history,money=world.Economy.TotalMoney,initialMoney=world.Economy.InitialMoney,summaries=rs.GetResources().Select(r=>rs.GetSummary(r.Id)).ToArray()};
+Files.Write(Path.Combine(outDir,"inspector.json"),info);Console.WriteLine("Outputs: "+outDir);

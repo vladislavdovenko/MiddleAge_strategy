@@ -1,0 +1,13 @@
+{
+  "id": "InfluenceDemo",
+  "name": "Дослідження впливів",
+  "terrainPresetId": "InfluenceDemo",
+  "physicsPresetId": "InfluenceDemo",
+  "objectPresetId": "InfluenceDemo",
+  "width": 80,
+  "height": 60,
+  "cellMeters": 250,
+  "stepHours": 1,
+  "seed": 1,
+  "fillTerrainId": "meadow"
+}

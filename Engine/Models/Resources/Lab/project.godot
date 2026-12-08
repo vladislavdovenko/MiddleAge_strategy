@@ -1,0 +1,22 @@
+; Resource Lab NG - pure C# core, Godot presentation only
+config_version=5
+[application]
+config/name="Resource Lab NG"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
+[display]
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+[dotnet]
+project/assembly_name="ResourceLab.NG"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.075,0.09,0.105,1)
+
+[gui]
+timers/tooltip_delay_sec=1.2

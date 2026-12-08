@@ -1,0 +1,56 @@
+[
+  {
+    "id": "food",
+    "name": "Їжа / зерно",
+    "unit": "од.",
+    "color": "#e5bb65"
+  },
+  {
+    "id": "wood",
+    "name": "Деревина",
+    "unit": "од.",
+    "color": "#9ec081"
+  },
+  {
+    "id": "iron",
+    "name": "Залізо",
+    "unit": "од.",
+    "color": "#B4BEC8"
+  },
+  {
+    "id": "water",
+    "name": "Вода",
+    "unit": "од.",
+    "color": "#6fbcd6"
+  },
+  {
+    "id": "boards",
+    "name": "Дошки",
+    "unit": "од.",
+    "color": "#B4BEC8"
+  },
+  {
+    "id": "goods",
+    "name": "Вироби",
+    "unit": "од.",
+    "color": "#ca9bdc"
+  },
+  {
+    "id": "influence_a",
+    "name": "Вплив A",
+    "unit": "од. впливу",
+    "color": "#478BD5"
+  },
+  {
+    "id": "influence_b",
+    "name": "Вплив B",
+    "unit": "од. впливу",
+    "color": "#DAA657"
+  },
+  {
+    "id": "influence_neutral",
+    "name": "Нейтральний вплив",
+    "unit": "од. впливу",
+    "color": "#A0A5AB"
+  }
+]

@@ -1,0 +1,6 @@
+PASS Legacy: 432 original numerical parameters, 8 PNG colors preserved
+PASS EntityLab07: 440 source profile values after documented hourly conversion
+PASS preset references and complete per-resource terrain profiles
+PASS static project references: independent API/Core/Support; no Godot imports
+NOTICE: C# compilation, runtime tests, UI and performance are NOT verified in this environment.
+PASS Core and API byte-identical to revision 1.
