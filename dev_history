@@ -36,3 +36,5 @@
 Перевірки: ресурсне ядро 33/33, інтеграція 24/24, стандартний світ 72 год, статична перевірка даних, незалежна Python-перевірка 2000 конфігурацій, старі Godot-тести 0 помилок, Godot editor_flow 1440×900 та 1920×1080 і preset_compatibility успішні без графічного вікна. Річний баланс не оцінювали. Включено CI для цільової гілки.
 
 2026-12-09 — Experimental 60-day own-field food exemption. Local payment waived only for food on fields registered to the consuming/collecting village; rent and all other settings unchanged. Separate diagnostic branch, CI pending.
+
+2026-12-09 — Diagnostic branch only, based on canonical 829cf0c. Food intake trace records central cell stock, storage room, request, cash, price, foreign influence, affordable quantity, actual intake and neighbouring food/tools/generation at each storage review. No economy or physics settings changed. Compare 60-day output with canonical run 48365014200; debug is not a production fix.
