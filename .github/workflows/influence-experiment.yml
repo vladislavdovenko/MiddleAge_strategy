@@ -1,0 +1,30 @@
+name: Isolated influence calibration
+on:
+  push:
+    branches: [project-0.2.0]
+    paths: ['tests/Influence/**', '.github/workflows/influence-experiment.yml']
+  workflow_dispatch:
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [control, A, B, C]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run real Resource Core
+        run: |
+          mkdir -p out/influence
+          printf '%s\n' "$GITHUB_SHA" > out/influence/commit.txt
+          dotnet run --project tests/Influence/Influence.Experiment.csproj -c Release -- "$PWD" "${{ matrix.variant }}" "$PWD/out/influence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: influence-${{ matrix.variant }}
+          path: out/influence
+          if-no-files-found: error
