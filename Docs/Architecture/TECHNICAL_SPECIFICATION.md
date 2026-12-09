@@ -542,3 +542,6 @@ Resource Lab rev2.2 підтримує вибір сумісних пресет�
 
 ## Experimental own-field food exemption (60-day control)
 For the diagnostic branch only, a village's food consumption and collection on its own registered fields are exempt from local influence payments. Existing stock/room constraints, household reserves, periodic rent, outside-field payments, prices, physics and trade remain unchanged. Entitlement uses current cell ownership, not resource provenance. No production balance change is approved by this experiment.
+
+## Controlled economy experiments
+`Content/Campaigns/EconomyTest/Test01FieldOnly.json` selects `EconomyTest01FieldOnly` terrain preset, standard economy and physics, seed 421, 48×48 map, zero cities, one estate and three villages with 160 people each (40 households under the standard four-person rule). Land is developed by existing rules, not pre-created. The terrain preset differs from EconomyIteration2 only by setting non-field food generation rates to zero (and descriptive metadata). Initial food stocks, other resources, field dependencies and economy rules are retained. The controlled workflow runs 1440 hours, samples every 24 hours and exports the unchanged headless outputs plus run metadata. No engine or save format changes.
