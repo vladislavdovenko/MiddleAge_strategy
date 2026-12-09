@@ -75,6 +75,7 @@ public partial class Main : Control
             status=new Label{Text="Готово",Modulate=Muted};root.AddChild(status);
             workspaces.TabChanged+=_=>{running=false;UpdateRunButton();Refresh();};
             ready=true;ShowWelcome();Status("Готово до нового експерименту");
+            GD.Print("RESOURCE_LAB_NG_READY");
         }
         catch(Exception ex){GD.PushError(ex.ToString());AddChild(new Label{Text="Не вдалося запустити Resource Lab NG:\n"+ex.Message});}
     }
