@@ -21,7 +21,10 @@ public sealed record EconomySettings
     public double DevelopmentFoodCost {get;init;}=1;
     public double DevelopmentHoursPerCell {get;init;}=12;
     public double DevelopmentReserveDays {get;init;}=0;
+    // Legacy parameter name retained for save/preset compatibility; now the harvest interval.
     public int RentPeriodHours {get;init;}=168;
+    public int SowingDelayHours {get;init;}=24;
+    public double SeedFoodPerField {get;init;}=14;
     public double RentFraction {get;init;}=.25;
     public double FoodPerPersonDay {get;init;}=1;
     public double HouseholdReserveDays {get;init;}=7;
@@ -53,7 +56,7 @@ public sealed record EconomySettings
     public void Validate(){
         double[] nonnegative=[DevelopmentFoodCost,DevelopmentReserveDays,RentFraction,HouseholdReserveDays,ObservedSalesDemandWeight,ReserveMarketDays,RouteRiskWeightHours,CargoLossFraction,HungerGraceDays,HungerDeathPerDay,GrowthAfterFedDays,GrowthPerYear];
         double[] positive=[DevelopmentHoursPerCell,RentPeriodHours,FoodPerPersonDay,BasePrice,PriceBufferDays,MinimumDailyDemand,PriceTargetDays,PriceAlpha,PriceSmoothing,MinPrice,MaxPrice,AskMultiplier,BidMultiplier,InfoHoursPerCell,CaravanCapacity,MinimumTradeQuantity];
-        if(LandReviewHours<=0||StorageReviewHours<=0||!double.IsFinite(StorageReleaseRate)||StorageReleaseRate<=0||!double.IsFinite(ToolsOptimalStock)||ToolsOptimalStock<=0||!double.IsFinite(ToolReplacementPerFieldDay)||ToolReplacementPerFieldDay<0||!TradeResources.Contains(ToolsResource)||nonnegative.Any(x=>!double.IsFinite(x)||x<0)||positive.Any(x=>!double.IsFinite(x)||x<=0)||HouseholdPeople<=0||VillageRadiusCells<=0||RentFraction>1||PriceSmoothing>1||MaxPrice<MinPrice||CargoLossFraction>1||HungerDeathPerDay>1||BidMultiplier>AskMultiplier||MarketReviewHours<=0||MarketReportHours<=0||TradeReviewHours<=0||RouteRetryHours<=0||EventLimit<100||RentPeriodHours<1||TradeResources.Length==0||TradeResources.Any(string.IsNullOrWhiteSpace)||TradeResources.Distinct(StringComparer.Ordinal).Count()!=TradeResources.Length||!TradeResources.Contains(FoodResource)||!TradeResources.Contains(HarvestResource)||!TradeResources.Contains(RentResource)||RentResource!=HarvestResource||ResourceBasePriceMultipliers.Values.Any(x=>!double.IsFinite(x)||x<=0)||string.IsNullOrWhiteSpace(DevelopmentSourceTerrain)||string.IsNullOrWhiteSpace(DevelopmentTargetTerrain)||DevelopmentSourceTerrain==DevelopmentTargetTerrain)throw new ArgumentException("Invalid economy parameters");
+        if(SowingDelayHours<=0||SowingDelayHours>=RentPeriodHours||!double.IsFinite(SeedFoodPerField)||SeedFoodPerField<0||LandReviewHours<=0||StorageReviewHours<=0||!double.IsFinite(StorageReleaseRate)||StorageReleaseRate<=0||!double.IsFinite(ToolsOptimalStock)||ToolsOptimalStock<=0||!double.IsFinite(ToolReplacementPerFieldDay)||ToolReplacementPerFieldDay<0||!TradeResources.Contains(ToolsResource)||nonnegative.Any(x=>!double.IsFinite(x)||x<0)||positive.Any(x=>!double.IsFinite(x)||x<=0)||HouseholdPeople<=0||VillageRadiusCells<=0||RentFraction>1||PriceSmoothing>1||MaxPrice<MinPrice||CargoLossFraction>1||HungerDeathPerDay>1||BidMultiplier>AskMultiplier||MarketReviewHours<=0||MarketReportHours<=0||TradeReviewHours<=0||RouteRetryHours<=0||EventLimit<100||RentPeriodHours<1||TradeResources.Length==0||TradeResources.Any(string.IsNullOrWhiteSpace)||TradeResources.Distinct(StringComparer.Ordinal).Count()!=TradeResources.Length||!TradeResources.Contains(FoodResource)||!TradeResources.Contains(HarvestResource)||!TradeResources.Contains(RentResource)||RentResource!=HarvestResource||ResourceBasePriceMultipliers.Values.Any(x=>!double.IsFinite(x)||x<=0)||string.IsNullOrWhiteSpace(DevelopmentSourceTerrain)||string.IsNullOrWhiteSpace(DevelopmentTargetTerrain)||DevelopmentSourceTerrain==DevelopmentTargetTerrain)throw new ArgumentException("Invalid economy parameters");
     }
 }
 public record Wallet(string Id,decimal Coins);

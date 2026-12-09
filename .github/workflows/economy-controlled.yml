@@ -2,7 +2,7 @@ name: Controlled economy experiments
 on:
   push:
     branches: [project-0.2.0]
-    paths: ['.github/workflows/economy-controlled.yml']
+    paths: ['.github/workflows/economy-controlled.yml', 'Engine/Interactions/**', 'Engine/Models/Economy/API/**', 'Engine/Models/Economy/Data/**']
   workflow_dispatch:
     inputs:
       scenario:
