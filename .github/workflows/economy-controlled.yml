@@ -1,0 +1,73 @@
+name: Controlled economy experiments
+on:
+  push:
+    branches: [project-0.2.0]
+    paths: ['.github/workflows/economy-controlled.yml']
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Scenario JSON basename
+        type: string
+        default: Test01FieldOnly
+      days:
+        description: Simulation days
+        type: number
+        default: 60
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run controlled scenario
+        env:
+          CASE: ${{ inputs.scenario || 'Test01FieldOnly' }}
+          DAYS: ${{ inputs.days || 60 }}
+        run: |
+          [[ "$CASE" =~ ^[A-Za-z0-9_-]+$ && "$DAYS" =~ ^[1-9][0-9]*$ ]] || exit 1
+          mkdir -p out/controlled
+          config="Content/Campaigns/EconomyTest/$CASE.json"
+          python - "$config" <<'PY'
+          import json,sys,pathlib,copy
+          p=pathlib.Path(sys.argv[1]); c=json.loads(p.read_text())
+          t=pathlib.Path('Engine/Models/Resources/Data/Presets/Terrain')/(c['terrainPreset']+'.json')
+          original=json.loads(t.read_text())
+          if p.stem=='Test01FieldOnly':
+              assert (c['cities']['count'],c['estates']['count'],c['villages']['count'])==(0,1,3)
+              assert c['villages']['minPopulation']==c['villages']['maxPopulation']==160
+              e=json.load(open('Engine/Models/Economy/Data/Standard.json'))
+              assert e['householdPeople']==4
+              base=json.load(open(t.parent/'EconomyIteration2.json'))
+              for k in ('id','name','description'):base[k]=original[k]
+              for k,v in base['profiles']['food'].items():
+                  if k!='field':v['generation']=0
+              assert original==base, 'Unexpected terrain changes'
+              print('Preflight passed: 120 intended households, field-only generation')
+          pathlib.Path('out/controlled/scenario.json').write_text(p.read_text())
+          pathlib.Path('out/controlled/terrain.json').write_text(t.read_text())
+          PY
+          printf 'commit=%s\nscenario=%s\ndays=%s\n' "$GITHUB_SHA" "$CASE" "$DAYS" > out/controlled/run-metadata.txt
+          dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --config "$PWD/$config" --hours "$((DAYS*24))" --sample-hours 24 --out out/controlled
+      - name: Summarize experiment
+        run: |
+          python - <<'PY'
+          import csv,pathlib,json,collections
+          p=pathlib.Path('out/controlled')
+          rows=list(csv.DictReader((p/'history.csv').open()))
+          print('TOTALS:',rows[0],rows[-1])
+          for row in csv.DictReader((p/'sites.csv').open()):
+              if row['hour'] in (rows[0]['hour'],rows[-1]['hour']): print('SITE:',row)
+          print('FIELD_PEAK:',max(int(x['fields']) for x in rows))
+          ev=[json.loads(l) for l in (p/'events.jsonl').open()]
+          print('EVENT_KEYS:',list(ev[0]) if ev else [])
+          print('EVENT_COUNTS:',dict(collections.Counter(e.get('kind',e.get('Kind','unknown')) for e in ev)))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: controlled-economy-${{ github.run_id }}
+          path: out/controlled
+          if-no-files-found: error
