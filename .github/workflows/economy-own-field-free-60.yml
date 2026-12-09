@@ -1,8 +1,15 @@
-name: Economy 02 - own field free 60 days
+name: Economy simulation (project-0.2.0)
 on:
   push:
-    branches: [test/economy-02-own-field-free-60]
+    branches: [project-0.2.0]
     paths: ['.github/workflows/economy-own-field-free-60.yml']
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Simulation days
+        type: number
+        default: 60
+        required: true
 jobs:
   simulation:
     runs-on: ubuntu-latest
@@ -14,7 +21,14 @@ jobs:
           dotnet-version: '8.0.x'
       - run: dotnet run --project Engine/Models/Resources/Tests/Resources.Tests.csproj -c Release -- "$PWD/Engine/Models/Resources/Data"
       - run: dotnet run --project tests/Integration/Economy.Integration.csproj -c Release -- "$PWD"
-      - run: dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --hours 1440 --sample-hours 24 --out out/economy-60
+      - name: Run economy simulation
+        env:
+          SIM_DAYS: ${{ inputs.days || 60 }}
+        run: |
+          [[ "$SIM_DAYS" =~ ^[1-9][0-9]*$ ]] || exit 1
+          mkdir -p out/economy-60
+          printf 'commit=%s\ndays=%s\n' "$GITHUB_SHA" "$SIM_DAYS" > out/economy-60/run-metadata.txt
+          dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --hours "$((SIM_DAYS*24))" --sample-hours 24 --out out/economy-60
       - name: Summarize settlement results
         if: always()
         run: |
@@ -31,5 +45,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: economy-own-field-free-60
+          name: economy-simulation-${{ github.run_id }}
           path: out/economy-60
+          if-no-files-found: error
