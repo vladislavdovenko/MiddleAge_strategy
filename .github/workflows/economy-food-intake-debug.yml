@@ -1,0 +1,57 @@
+name: Debug food intake - 60 days
+on:
+  push:
+    branches: [debug/economy-food-intake-60]
+    paths: ['.github/workflows/economy-food-intake-debug.yml']
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Reproduce canonical experiment with read-only tracing
+        run: |
+          mkdir -p out/diagnostics
+          export ECONOMY_INTAKE_DEBUG="$PWD/out/diagnostics/intake.jsonl"
+          printf 'commit=%s\nbase=829cf0c4d6f0fc60aee2cdb4f85c07f29f74a5c4\nseed=421\ndays=60\n' "$GITHUB_SHA" > out/diagnostics/run-metadata.txt
+          dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --seed 421 --hours 1440 --sample-hours 24 --out out/diagnostics
+      - name: Aggregate intake diagnostics
+        run: |
+          python - <<'PY'
+          import json, collections, pathlib, csv
+          p=pathlib.Path('out/diagnostics')
+          groups=collections.defaultdict(collections.Counter)
+          for line in (p/'intake.jsonl').open():
+              x=json.loads(line)
+              for period in ('all', 'days_1_14' if x['hour']<=336 else 'days_15_60'):
+                  a=groups[x['site'],period]
+                  a['reviews']+=1
+                  a['target']+=x['target']
+                  a['physical']+=x['physical']
+                  a['affordable']+=x['affordable']
+                  a['actual']+=x['actual']
+                  a['cash_limited_qty']+=max(0,x['physical']-x['affordable'])
+                  a['other_limited_qty']+=max(0,x['affordable']-x['actual'])
+                  a['no_cell_food']+=x['available']<=1e-8
+                  a['no_cash']+=x['cash']<=1e-8
+                  a['cash_limited_reviews']+=x['physical']-x['affordable']>1e-8
+                  a['field_neighbours']+=sum(n['terrain']=='field' for n in x['neighbours'])
+                  a['field_neighbours_below_retention']+=sum(n['terrain']=='field' and n['food']<=14 for n in x['neighbours'])
+          result=[dict(site=s,period=period,**{k:round(v,6) for k,v in a.items()}) for (s,period),a in sorted(groups.items())]
+          (p/'intake-summary.json').write_text(json.dumps(result,indent=2))
+          for a in result:
+              print('INTAKE:',json.dumps(a))
+          rows=list(csv.DictReader((p/'history.csv').open()))
+          print('FINAL:',rows[-1])
+          assert float(rows[-1]['hour'])==1440
+          assert len(groups)==33
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: food-intake-debug
+          path: out/diagnostics
+          if-no-files-found: error
