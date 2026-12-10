@@ -2,13 +2,13 @@ name: Controlled economy experiments
 on:
   push:
     branches: [project-0.2.0]
-    paths: ['.github/workflows/economy-controlled.yml', 'Engine/Interactions/**', 'Engine/Models/Economy/API/**', 'Engine/Models/Economy/Data/**']
+    paths: ['.github/workflows/economy-controlled.yml', 'Engine/Interactions/**', 'Engine/Models/Economy/API/**', 'Engine/Models/Economy/Data/**', 'Content/Campaigns/EconomyTest/**', 'Engine/Models/Resources/Data/Presets/Terrain/InfluenceDemo.json', 'Engine/Models/Resources/Data/Presets/Physics/InfluenceDemo.json']
   workflow_dispatch:
     inputs:
       scenario:
         description: Scenario JSON basename
         type: string
-        default: Test01FieldOnly
+        default: Test02Household5
       days:
         description: Simulation days
         type: number
@@ -24,7 +24,7 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Run controlled scenario
         env:
-          CASE: ${{ inputs.scenario || 'Test01FieldOnly' }}
+          CASE: ${{ inputs.scenario || 'Test02Household5' }}
           DAYS: ${{ inputs.days || 60 }}
         run: |
           [[ "$CASE" =~ ^[A-Za-z0-9_-]+$ && "$DAYS" =~ ^[1-9][0-9]*$ ]] || exit 1
@@ -46,7 +46,22 @@ jobs:
                   if k!='field':v['generation']=0
               assert original==base, 'Unexpected terrain changes'
               print('Preflight passed: 120 intended households, field-only generation')
+          if p.stem=='Test02Household5':
+              assert (c['cities']['count'],c['estates']['count'],c['villages']['count'])==(1,1,3)
+              for kind,n in [('cities',120),('estates',40),('villages',200)]:
+                  assert c[kind]['minPopulation']==c[kind]['maxPopulation']==n
+              e=json.load(open('Engine/Models/Economy/Data/'+c['economyPreset']))
+              standard=json.load(open('Engine/Models/Economy/Data/Standard.json'))
+              standard['householdPeople']=5
+              assert e==standard
+              assert c['terrainPreset']=='EconomyTest01FieldOnly'
+              assert c['influenceTerrainPreset']=='InfluenceDemo'
+              print('Preflight passed: 760 inhabitants, 120 intended households, field-only generation')
           pathlib.Path('out/controlled/scenario.json').write_text(p.read_text())
+          pathlib.Path('out/controlled/economy.json').write_text(pathlib.Path('Engine/Models/Economy/Data',c['economyPreset']).read_text())
+          for category in ('Terrain','Physics'):
+              source=pathlib.Path('Engine/Models/Resources/Data/Presets',category,c['influenceTerrainPreset']+'.json')
+              pathlib.Path('out/controlled/influence-'+category.lower()+'.json').write_text(source.read_text())
           pathlib.Path('out/controlled/terrain.json').write_text(t.read_text())
           PY
           printf 'commit=%s\nscenario=%s\ndays=%s\n' "$GITHUB_SHA" "$CASE" "$DAYS" > out/controlled/run-metadata.txt
