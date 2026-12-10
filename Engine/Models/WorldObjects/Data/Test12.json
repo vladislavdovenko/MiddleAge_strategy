@@ -1,0 +1,76 @@
+[
+  {
+    "id": "city",
+    "developsLand": false,
+    "generatesInfluence": false,
+    "receivesRent": false,
+    "preferredExports": [
+      "goods"
+    ],
+    "purchases": [
+      "food",
+      "wood"
+    ],
+    "consumptionPerPersonDay": {
+      "goods": 0.025
+    },
+    "fixedDemandPerDay": {},
+    "demandPerDependentFamilyDay": {},
+    "production": [
+      {
+        "id": "craft",
+        "inputsPerPersonDay": {
+          "wood": 0.12
+        },
+        "outputsPerPersonDay": {
+          "goods": 0.48
+        },
+        "scaleByNutrition": true
+      }
+    ]
+  },
+  {
+    "id": "village",
+    "developsLand": true,
+    "generatesInfluence": false,
+    "receivesRent": false,
+    "preferredExports": [
+      "food",
+      "wood"
+    ],
+    "purchases": [
+      "food",
+      "goods"
+    ],
+    "consumptionPerPersonDay": {
+      "goods": 0.025
+    },
+    "fixedDemandPerDay": {},
+    "demandPerDependentFamilyDay": {},
+    "production": []
+  },
+  {
+    "id": "estate",
+    "developsLand": false,
+    "generatesInfluence": true,
+    "receivesRent": true,
+    "preferredExports": [
+      "food",
+      "wood"
+    ],
+    "purchases": [
+      "food",
+      "goods"
+    ],
+    "consumptionPerPersonDay": {
+      "goods": 0.025
+    },
+    "fixedDemandPerDay": {
+      "goods": 2
+    },
+    "demandPerDependentFamilyDay": {
+      "goods": 0.12
+    },
+    "production": []
+  }
+]
