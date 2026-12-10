@@ -8,13 +8,17 @@ on:
       scenario:
         description: Scenario JSON basename
         type: string
-        default: Test02Household5
+        default: Test03A
       days:
         description: Simulation days
         type: number
         default: 60
 jobs:
   experiment:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scenario) || '["Test03A","Test03B"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -24,7 +28,7 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Run controlled scenario
         env:
-          CASE: ${{ inputs.scenario || 'Test02Household5' }}
+          CASE: ${{ matrix.scenario }}
           DAYS: ${{ inputs.days || 60 }}
         run: |
           [[ "$CASE" =~ ^[A-Za-z0-9_-]+$ && "$DAYS" =~ ^[1-9][0-9]*$ ]] || exit 1
@@ -57,6 +61,28 @@ jobs:
               assert c['terrainPreset']=='EconomyTest01FieldOnly'
               assert c['influenceTerrainPreset']=='InfluenceDemo'
               print('Preflight passed: 760 inhabitants, 120 intended households, field-only generation')
+          if p.stem in ('Test03A','Test03B'):
+              import math
+              n=3 if p.stem=='Test03A' else 4
+              assert (c['cities']['count'],c['estates']['count'],c['villages']['count'])==(1,1,n)
+              for kind,pop in [('cities',120),('estates',40),('villages',160)]:
+                  assert c[kind]['minPopulation']==c[kind]['maxPopulation']==pop
+              assert json.load(open('Engine/Models/Economy/Data/'+c['economyPreset']))['householdPeople']==4
+              assert c['terrainPreset']=='EconomyTest01FieldOnly'
+              cells=c['siteCells']; estate=cells['estate:1']; width=c['width']
+              def dist(i,j):return math.hypot(i%width-j%width,i//width-j//width)*c['cellMeters']
+              assert len(cells)==n+2 and len(set(cells.values()))==len(cells)
+              assert dist(estate,cells['city:1'])==10000
+              assert all(1000<=dist(estate,v)<=2000 for k,v in cells.items() if k.startswith('village:'))
+              base=json.load(open(t.parent/'InfluenceDemo.json'))
+              tuned=json.load(open(t.parent/(c['influenceTerrainPreset']+'.json')))
+              for layer in ('influence_a','influence_b'):
+                  for key,v in base['profiles'][layer].items():
+                      v['permeability']=50 if key in ('road','bridge') else v['permeability']*2
+              assert base['profiles']==tuned['profiles']
+              phys=t.parent.parent/'Physics'
+              assert json.load(open(phys/'InfluenceDemo.json'))['layers']==json.load(open(phys/(c['influenceTerrainPreset']+'.json')))['layers']
+              print('Preflight passed:',p.stem,n*40,'intended households',n*160+160,'inhabitants')
           pathlib.Path('out/controlled/scenario.json').write_text(p.read_text())
           pathlib.Path('out/controlled/economy.json').write_text(pathlib.Path('Engine/Models/Economy/Data',c['economyPreset']).read_text())
           for category in ('Terrain','Physics'):
@@ -75,6 +101,13 @@ jobs:
           print('TOTALS:',rows[0],rows[-1])
           for row in csv.DictReader((p/'sites.csv').open()):
               if row['hour'] in (rows[0]['hour'],rows[-1]['hour']): print('SITE:',row)
+          config=json.loads((p/'scenario.json').read_text())
+          if config.get('siteCells'):
+              ins=json.loads((p/'inspector.json').read_text())
+              actual={s['site']['id']:s['site']['cell'] for s in ins['sites']}
+              assert actual==config['siteCells'], (actual,config['siteCells'])
+              assert float(rows[-1]['hour'])==1440 if config.get('influenceTerrainPreset')=='InfluenceTest03' else True
+              print('SITE_LAYOUT_VERIFIED:',actual)
           print('FIELD_PEAK:',max(int(x['fields']) for x in rows))
           ev=[json.loads(l) for l in (p/'events.jsonl').open()]
           print('EVENT_KEYS:',list(ev[0]) if ev else [])
@@ -83,6 +116,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: controlled-economy-${{ github.run_id }}
+          name: controlled-economy-${{ matrix.scenario }}-${{ github.run_id }}
           path: out/controlled
           if-no-files-found: error
