@@ -8,17 +8,17 @@ on:
       scenario:
         description: Scenario JSON basename
         type: string
-        default: Test04A
+        default: Test05Tools100
       days:
         description: Simulation days
         type: number
-        default: 60
+        default: 30
 jobs:
   experiment:
     strategy:
       fail-fast: false
       matrix:
-        scenario: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scenario) || '["Test04A","Test04B"]') }}
+        scenario: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scenario) || '["Test05Tools100"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -29,7 +29,7 @@ jobs:
       - name: Run controlled scenario
         env:
           CASE: ${{ matrix.scenario }}
-          DAYS: ${{ inputs.days || 60 }}
+          DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.days || (matrix.scenario == 'Test05Tools100' && 30 || 60) }}
         run: |
           [[ "$CASE" =~ ^[A-Za-z0-9_-]+$ && "$DAYS" =~ ^[1-9][0-9]*$ ]] || exit 1
           mkdir -p out/controlled
@@ -94,6 +94,16 @@ jobs:
               assert c['terrainPreset']=='EconomyTest01FieldOnly'
               assert all(v['generation']==0 for k,v in original['profiles']['food'].items() if k!='field')
               print('Preflight passed:',p.stem,40+20*(n-1),'intended households',160+80*(n-1),'inhabitants')
+          if p.stem=='Test05Tools100':
+              base=json.load(open(p.parent/'Test04A.json'))
+              base['terrainPreset']='EconomyTest05Tools100'
+              assert c==base
+              base=json.load(open(t.parent/'EconomyTest01FieldOnly.json'))
+              for k in ('id','name','description'):base[k]=original[k]
+              base['profiles']['goods']['settlement']['generation']=100
+              assert base==original
+              assert json.load(open(t.parent.parent/'Physics'/(c['physicsPreset']+'.json')))['layers']['goods']['generationModel']=='Saturating'
+              print('Preflight passed: one village, 40 intended households, settlement goods generation 100/h; no other profile changes')
           pathlib.Path('out/controlled/scenario.json').write_text(p.read_text())
           pathlib.Path('out/controlled/economy.json').write_text(pathlib.Path('Engine/Models/Economy/Data',c['economyPreset']).read_text())
           for category in ('Terrain','Physics'):
@@ -117,7 +127,8 @@ jobs:
               ins=json.loads((p/'inspector.json').read_text())
               actual={s['site']['id']:s['site']['cell'] for s in ins['sites']}
               assert actual==config['siteCells'], (actual,config['siteCells'])
-              assert float(rows[-1]['hour'])==1440 if config.get('influenceTerrainPreset')=='InfluenceTest03' else True
+              days=int(dict(line.split('=',1) for line in (p/'run-metadata.txt').read_text().splitlines())['days'])
+              assert float(rows[-1]['hour'])==24*days
               print('SITE_LAYOUT_VERIFIED:',actual)
           print('FIELD_PEAK:',max(int(x['fields']) for x in rows))
           ev=[json.loads(l) for l in (p/'events.jsonl').open()]

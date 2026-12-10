@@ -1,0 +1,73 @@
+{
+  "width": 48,
+  "height": 48,
+  "cellMeters": 250,
+  "seed": 421,
+  "landscape": "Plains",
+  "terrainPreset": "EconomyTest05Tools100",
+  "physicsPreset": "NGStandard",
+  "cities": {
+    "count": 0,
+    "minPopulation": 120,
+    "maxPopulation": 120,
+    "minMoney": 2000,
+    "maxMoney": 3500,
+    "initialFoodDays": 5,
+    "initialWood": 500,
+    "initialGoods": 300,
+    "storageCapacity": 10000,
+    "minCaravans": 2,
+    "maxCaravans": 3
+  },
+  "villages": {
+    "count": 1,
+    "minPopulation": 160,
+    "maxPopulation": 160,
+    "minMoney": 100,
+    "maxMoney": 200,
+    "initialFoodDays": 14,
+    "initialWood": 50,
+    "initialGoods": 350,
+    "storageCapacity": 8000,
+    "minCaravans": 0,
+    "maxCaravans": 0
+  },
+  "estates": {
+    "count": 0,
+    "minPopulation": 40,
+    "maxPopulation": 40,
+    "minMoney": 800,
+    "maxMoney": 1200,
+    "initialFoodDays": 12,
+    "initialWood": 100,
+    "initialGoods": 20,
+    "storageCapacity": 16000,
+    "minCaravans": 1,
+    "maxCaravans": 1
+  },
+  "minimumSiteDistanceCells": 4,
+  "routeNeighbors": 4,
+  "caravanMetersPerHour": 300,
+  "routeFeePerCell": 0.08,
+  "routeRiskPerCell": 0.0015,
+  "influenceWarmupIterations": 100,
+  "influenceSourcePerHour": 80,
+  "influenceCapacity": 100,
+  "influenceTerrainPreset": "InfluenceTest03",
+  "movementCost": {
+    "meadow": 1,
+    "forest": 2,
+    "mountain": 4,
+    "swamp": 5,
+    "pasture": 1,
+    "settlement": 1,
+    "field": 1,
+    "road": 0.5,
+    "bridge": 0.5,
+    "woodland": 2
+  },
+  "economyPreset": "Standard.json",
+  "siteCells": {
+    "village:1": 313
+  }
+}
