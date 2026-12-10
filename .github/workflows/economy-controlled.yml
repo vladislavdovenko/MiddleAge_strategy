@@ -8,17 +8,17 @@ on:
       scenario:
         description: Scenario JSON basename
         type: string
-        default: Test05Tools100
+        default: Test06A
       days:
         description: Simulation days
         type: number
-        default: 30
+        default: 60
 jobs:
   experiment:
     strategy:
       fail-fast: false
       matrix:
-        scenario: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scenario) || '["Test05Tools100"]') }}
+        scenario: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scenario) || '["Test06A","Test06B"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -104,6 +104,19 @@ jobs:
               assert base==original
               assert json.load(open(t.parent.parent/'Physics'/(c['physicsPreset']+'.json')))['layers']['goods']['generationModel']=='Saturating'
               print('Preflight passed: one village, 40 intended households, settlement goods generation 100/h; no other profile changes')
+          if p.stem in ('Test06A','Test06B'):
+              base=json.load(open(p.parent/'Test05Tools100.json'))
+              base['terrainPreset']='Economy'+p.stem
+              assert c==base
+              base=json.load(open(t.parent/'EconomyTest05Tools100.json'))
+              for k in ('id','name','description'):base[k]=original[k]
+              if p.stem=='Test06A':
+                  base['profiles']['food']['field']['permeability']=0.1
+              else:
+                  for v in base['profiles']['goods'].values():v['permeability']*=3
+              assert base==original
+              assert original['profiles']['goods']['settlement']['generation']==100
+              print('Preflight passed:',p.stem,'independent Test05 variant; exact parameter differences verified')
           pathlib.Path('out/controlled/scenario.json').write_text(p.read_text())
           pathlib.Path('out/controlled/economy.json').write_text(pathlib.Path('Engine/Models/Economy/Data',c['economyPreset']).read_text())
           for category in ('Terrain','Physics'):
