@@ -8,17 +8,17 @@ on:
       scenario:
         description: Scenario JSON basename
         type: string
-        default: Test06A
+        default: Test07A
       days:
         description: Simulation days
         type: number
-        default: 60
+        default: 120
 jobs:
   experiment:
     strategy:
       fail-fast: false
       matrix:
-        scenario: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scenario) || '["Test06A","Test06B"]') }}
+        scenario: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.scenario) || '["Test07A","Test07D","Test07E"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -29,7 +29,7 @@ jobs:
       - name: Run controlled scenario
         env:
           CASE: ${{ matrix.scenario }}
-          DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.days || (matrix.scenario == 'Test05Tools100' && 30 || 60) }}
+          DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.days || (startsWith(matrix.scenario, 'Test07') && 120 || matrix.scenario == 'Test05Tools100' && 30 || 60) }}
         run: |
           [[ "$CASE" =~ ^[A-Za-z0-9_-]+$ && "$DAYS" =~ ^[1-9][0-9]*$ ]] || exit 1
           mkdir -p out/controlled
@@ -117,6 +117,22 @@ jobs:
               assert base==original
               assert original['profiles']['goods']['settlement']['generation']==100
               print('Preflight passed:',p.stem,'independent Test05 variant; exact parameter differences verified')
+          if p.stem in ('Test07A','Test07D','Test07E'):
+              base=json.load(open(p.parent/'Test06A.json'))
+              base['terrainPreset']='Economy'+p.stem
+              assert c==base
+              base=json.load(open(t.parent/'EconomyTest06A.json'))
+              for k in ('id','name','description'):base[k]=original[k]
+              if p.stem=='Test07A':
+                  base['profiles']['food']['field']['generation']=0.35
+              elif p.stem=='Test07D':
+                  base['profiles']['food']['field']['minimum']=30
+              else:
+                  base['profiles']['food']['field']['permeability']=0.2
+                  for v in base['profiles']['goods'].values():v['permeability']*=3
+              assert base==original
+              assert original['profiles']['goods']['settlement']['generation']==100
+              print('Preflight passed:',p.stem,'independent Test06A variant; exact parameter differences verified')
           pathlib.Path('out/controlled/scenario.json').write_text(p.read_text())
           pathlib.Path('out/controlled/economy.json').write_text(pathlib.Path('Engine/Models/Economy/Data',c['economyPreset']).read_text())
           for category in ('Terrain','Physics'):
