@@ -1,0 +1,103 @@
+name: Test08 regional agriculture 120 days
+on:
+  push:
+    branches: [test/economy-08-agriculture-120-days]
+    paths: ['.github/workflows/economy-test08.yml']
+jobs:
+  experiment:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [Test08]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run controlled scenario
+        env:
+          CASE: ${{ matrix.scenario }}
+          DAYS: '120'
+        run: |
+          [[ "$CASE" =~ ^[A-Za-z0-9_-]+$ && "$DAYS" =~ ^[1-9][0-9]*$ ]] || exit 1
+          mkdir -p out/controlled
+          config="Content/Campaigns/EconomyTest/$CASE.json"
+          python - "$config" <<'PY'
+          import json,sys,pathlib,copy
+          p=pathlib.Path(sys.argv[1]); c=json.loads(p.read_text())
+          t=pathlib.Path('Engine/Models/Resources/Data/Presets/Terrain')/(c['terrainPreset']+'.json')
+          original=json.loads(t.read_text())
+          base=json.load(open(p.parent/'Test03A.json'))
+          base.update(terrainPreset='EconomyTest08',economyPreset='Test08.json')
+          assert c==base
+          base=json.load(open(t.parent/'EconomyTest01FieldOnly.json'))
+          for k in ('id','name','description'):base[k]=original[k]
+          f=base['profiles']['food']['field']
+          f.update(generation=0.35,permeability=0.1,minimum=16)
+          next(d for d in f['dependencies'] if d['resourceId']=='food').update(minimum=4,optimal=16)
+          assert original==base
+          assert all(v['generation']==0 for v in original['profiles']['goods'].values())
+          root=pathlib.Path('Engine/Models/Economy/Data')
+          e=json.load(open(root/c['economyPreset']))
+          std=json.load(open(root/'Standard.json')); std['seedFoodPerField']=16
+          assert e==std
+          cat=json.load(open(pathlib.Path('Engine/Models/WorldObjects/Data')/e['objectCatalog']))
+          byid={d['id']:d for d in cat}
+          assert not byid['village']['production'] and not byid['estate']['production']
+          assert byid['city']['production'][0]['outputsPerPersonDay']['goods']==0.24
+          print('Preflight passed: Test03A layout, exactly requested agrarian changes; city-only craft; 640 inhabitants, 120 households')
+          pathlib.Path('out/controlled/scenario.json').write_text(p.read_text())
+          pathlib.Path('out/controlled/economy.json').write_text(pathlib.Path('Engine/Models/Economy/Data',c['economyPreset']).read_text())
+          for category in ('Terrain','Physics'):
+              source=pathlib.Path('Engine/Models/Resources/Data/Presets',category,c['influenceTerrainPreset']+'.json')
+              pathlib.Path('out/controlled/influence-'+category.lower()+'.json').write_text(source.read_text())
+          pathlib.Path('out/controlled/terrain.json').write_text(t.read_text())
+          PY
+          printf 'commit=%s\nscenario=%s\ndays=%s\n' "$GITHUB_SHA" "$CASE" "$DAYS" > out/controlled/run-metadata.txt
+          dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --config "$PWD/$config" --hours "$((DAYS*24))" --sample-hours 24 --out out/controlled
+      - name: Summarize experiment
+        run: |
+          python - <<'PY'
+          import csv,pathlib,json,collections
+          p=pathlib.Path('out/controlled')
+          rows=list(csv.DictReader((p/'history.csv').open()))
+          print('TOTALS:',rows[0],rows[-1])
+          for row in csv.DictReader((p/'sites.csv').open()):
+              if row['hour'] in (rows[0]['hour'],rows[-1]['hour']): print('SITE:',row)
+          config=json.loads((p/'scenario.json').read_text())
+          if config.get('siteCells'):
+              ins=json.loads((p/'inspector.json').read_text())
+              actual={s['site']['id']:s['site']['cell'] for s in ins['sites']}
+              assert actual==config['siteCells'], (actual,config['siteCells'])
+              days=int(dict(line.split('=',1) for line in (p/'run-metadata.txt').read_text().splitlines())['days'])
+              assert float(rows[-1]['hour'])==24*days
+              print('SITE_LAYOUT_VERIFIED:',actual)
+          expected={'village:1':160,'village:2':160,'village:3':160,'city:1':120,'estate:1':40}
+          first={r['id']:int(r['population']) for r in csv.DictReader((p/'sites.csv').open()) if float(r['hour'])==0}
+          assert first==expected, (first,expected)
+          assert float(rows[-1]['hour'])==2880
+          assert abs(float(rows[-1]['food_residual']))<1e-6
+          print('INITIAL_POPULATION_VERIFIED:',first)
+          print('FIELD_PEAK:',max(int(x['fields']) for x in rows))
+          ev=[json.loads(l) for l in (p/'events.jsonl').open()]
+          if config['cities']['count']==config['estates']['count']==0 and config.get('siteCells'):
+              expected={'village:1':160}
+              if config['villages']['count']==2:expected['village:2']=80
+              first={r['id']:int(r['population']) for r in csv.DictReader((p/'sites.csv').open()) if float(r['hour'])==0}
+              assert first==expected, (first,expected)
+              assert all(int(r['cities'])==0 and int(r['estates'])==0 for r in rows)
+              assert all(e.get('kind',e.get('Kind')) not in ('Rent','Trade','Dispatched') for e in ev)
+              assert abs(float(rows[-1]['food_residual']))<1e-6
+              assert float(rows[0]['money'])==float(rows[-1]['money'])
+              print('VILLAGE_ONLY_VERIFIED:',first)
+          print('EVENT_KEYS:',list(ev[0]) if ev else [])
+          print('EVENT_COUNTS:',dict(collections.Counter(e.get('kind',e.get('Kind','unknown')) for e in ev)))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: controlled-economy-${{ matrix.scenario }}-${{ github.run_id }}
+          path: out/controlled
+          if-no-files-found: error
