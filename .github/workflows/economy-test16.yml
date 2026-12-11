@@ -1,0 +1,142 @@
+name: Test16 360-day free caravans A/B
+on:
+  push:
+    branches: [test/economy-16-free-caravans]
+    paths: ['.github/workflows/economy-test16.yml']
+  workflow_dispatch:
+jobs:
+  experiment:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [A, B]
+    runs-on: ubuntu-latest
+    env:
+      TEST_CASE: ${{ matrix.case }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run controlled variant
+        run: |
+          set -euo pipefail
+          mkdir -p out/test16/{variant,inputs}
+          python - <<'PY'
+          import os,json,pathlib
+          p=pathlib.Path('Content/Campaigns/EconomyTest/Test12.json')
+          d=json.loads(p.read_text())
+          assert d['routeFeePerCell']==0.08
+          d['routeFeePerCell']=0
+          p.write_text(json.dumps(d,indent=2)+'\n')
+          p=pathlib.Path('Engine/Models/WorldObjects/Data/Test12.json')
+          d=json.loads(p.read_text())
+          recipe=next(x for x in d if x['id']=='city')['production'][0]
+          assert recipe['outputsPerPersonDay']['goods']==0.48
+          assert recipe['inputsPerPersonDay']['wood']==0.12
+          if os.environ['TEST_CASE']=='B':
+              recipe['outputsPerPersonDay']['goods']=0.72
+              p.write_text(json.dumps(d,indent=2)+'\n')
+          PY
+          cp Content/Campaigns/EconomyTest/Test12.json out/test16/inputs/scenario.json
+          cp Engine/Models/Economy/Data/Test12.json out/test16/inputs/economy.json
+          cp Engine/Models/WorldObjects/Data/Test12.json out/test16/inputs/object-catalog.json
+          cp Engine/Models/Resources/Data/Presets/Terrain/EconomyTest11.json out/test16/inputs/terrain.json
+          cp Engine/Models/Resources/Data/Presets/Physics/NGStandard.json out/test16/inputs/physics.json
+          cp Engine/Models/Resources/Data/Presets/Terrain/InfluenceTest03.json out/test16/inputs/influence-terrain.json
+          cp Engine/Models/Resources/Data/Presets/Physics/InfluenceTest03.json out/test16/inputs/influence-physics.json
+          printf '%s\n' '{"village:1":2,"village:2":2,"village:3":2,"city:1":4,"estate:1":1}' > out/test16/inputs/variant-caravan-slots.json
+          printf 'commit=%s\nbase=1314342b5b605cf1089743db58fb79cd02578852\nhours=8640\n' "$GITHUB_SHA" > out/test16/inputs/run-metadata.txt
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('Apps/Headless/Program.cs')
+          s=p.read_text()
+          old='world=WorldBuilder.Build(WorldGenerator.Generate(g,e,data,new TerrainGraphBuilder()),e,data);'
+          new='var generated=WorldGenerator.Generate(g,e,data,new TerrainGraphBuilder()); var original=generated.Sites; var adjusted=original.Select(x=>x.Site.Id.StartsWith("village:") ? x with { Site=x.Site with { CaravanSlots=2 } } : x.Site.Id=="city:1" ? x with { Site=x.Site with { CaravanSlots=4 } } : x).ToArray(); if(original.Count(x=>x.Site.Id.StartsWith("village:"))!=3 || original.Count(x=>x.Site.Id=="city:1")!=1 || original.Any(x=>x.Site.Id.StartsWith("village:") && x.Site.CaravanSlots!=0)) throw new InvalidOperationException("Unexpected baseline caravan slots"); Files.Write(Path.Combine(outDir,"initial-sites-before.json"),original); Files.Write(Path.Combine(outDir,"initial-sites-after.json"),adjusted); world=WorldBuilder.Build(generated with { Sites=adjusted },e,data);'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          PY
+          git diff -- Apps/Headless/Program.cs > out/test16/inputs/variant.patch
+          dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --config "$PWD/Content/Campaigns/EconomyTest/Test12.json" --hours 8640 --sample-hours 24 --out out/test16/variant
+      - name: Validate and summarize comparison
+        run: |
+          python - <<'PY'
+          import csv,json,collections,pathlib,statistics,os,re
+          root=pathlib.Path('out/test16')
+          def read(case,file):return list(csv.DictReader((root/case/file).open()))
+          def get(case,file):return json.loads((root/case/file).read_text())
+          variant=read('variant','sites.csv')
+          before=get('variant','initial-sites-before.json')
+          after=get('variant','initial-sites-after.json')
+          expected_slots={'city:1':4,'estate:1':1,'village:1':2,'village:2':2,'village:3':2}
+          assert len(before)==len(after)==5
+          for a,b in zip(before,after):
+              assert a['site']['id']==b['site']['id']
+              a['site']['caravanSlots']=expected_slots[a['site']['id']]
+              assert a==b
+          for case,rows in [('variant',variant)]:
+              h=read(case,'history.csv')
+              assert float(h[-1]['hour'])==8640
+              for d in (0,30,60,90,120,150,180,210,240,270,300,330,360):
+                  print('CHECKPOINT:',d,next(r for r in h if float(r['hour'])==24*d))
+              assert abs(float(h[-1]['food_residual']))<1e-6
+              initial={x['id']:int(x['population']) for x in rows if float(x['hour'])==0}
+              assert initial=={'village:1':160,'village:2':160,'village:3':160,'city:1':120,'estate:1':40}
+              ins=get(case,'inspector.json')
+              slots={x['site']['id']:x['site']['caravanSlots'] for x in ins['sites']}
+              assert slots==expected_slots
+              assert abs(float(h[-1]['money'])-float(h[0]['money']))<1e-8
+              assert abs(float(h[0]['money'])-4143.76)<1e-8
+              assert {x['site']['id']:x['site']['cell'] for x in ins['sites']}==json.loads((root/'inputs/scenario.json').read_text())['siteCells']
+              print('CASE:',case,'SLOTS:',slots,'TOTALS:',h[0],h[-1])
+              for row in rows:
+                  day=float(row['hour'])/24
+                  if day%14==0 or day in (30,60,90,120,150,180,210,240,270,300,330,360):print('SITE:',case,'day',day,row)
+              events=[json.loads(l) for l in (root/case/'events.jsonl').open()]
+              kinds=collections.Counter(e.get('kind',e.get('Kind')) for e in events)
+              assert kinds['TransportPayment']==0, 'Transport payment not disabled'
+              assert all(abs(float(r['money'])-4143.76)<1e-8 for r in h)
+              assert all(abs(float(r['food_residual']))<1e-6 for r in h)
+              expected_output=0.72 if os.environ['TEST_CASE']=='B' else 0.48
+              catalog=json.loads((root/'inputs/object-catalog.json').read_text())
+              assert next(x for x in catalog if x['id']=='city')['production'][0]['outputsPerPersonDay']['goods']==expected_output
+              assert json.loads((root/'inputs/scenario.json').read_text())['routeFeePerCell']==0
+              print('TEST_VARIANT:',os.environ['TEST_CASE'],'GOODS_OUTPUT:',expected_output,'TRANSPORT_FEE:',0)
+              print('EVENT_COUNTS:',case,dict(kinds))
+              trade=collections.defaultdict(lambda:[0,0.,0.])
+              homes={}
+              cashflow=collections.defaultdict(float)
+              for e in events:
+                  if e['kind']=='Dispatched': homes[e['subject']]=e['detail'].split(' -> ')[0]
+                  if e['kind']=='Trade':
+                      m=re.match(r'(bought|sold) (\w+); counterparty=([^;]+)',e['detail'])
+                      if m:
+                          action,r,host=m.groups()
+                          key=(r,action)
+                          trade[key][0]+=1
+                          trade[key][1]+=e['quantity']
+                          trade[key][2]+=float(e['coins'])
+                          home=homes.get(e['subject'],'unknown')
+                          sign=1 if action=='sold' else -1
+                          cashflow[home]+=sign*float(e['coins'])
+                          cashflow[host]-=sign*float(e['coins'])
+              print('TRADE_TOTALS:',dict(trade))
+              print('TRADE_NET_COINS:',dict(cashflow))
+              for kind in ('Trade','TradeRefused','PartialTrade','Dispatched','Returned'):
+                  matches=[e for e in events if str(e.get('kind',e.get('Kind'))).lower()==kind.lower()]
+                  print('EVENT_EXAMPLES:',case,kind,matches[:5])
+              for site in initial:
+                  site_rows=[r for r in rows if r['id']==site]
+                  first_dead=next((float(r['hour'])/24 for r in site_rows if int(r['population'])<initial[site]),None)
+                  print('SITE_DEATH_ONSET:',case,site,first_dead)
+              with (root/case/'trade-diagnostics.jsonl').open('w') as out:
+                  for e in events:
+                      if any(k in str(e.get('kind',e.get('Kind'))).lower() for k in ('trade','reject','dispatch','return','arrival')):out.write(json.dumps(e)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: controlled-economy-Test16${{ matrix.case }}
+          path: out/test16
+          if-no-files-found: error
