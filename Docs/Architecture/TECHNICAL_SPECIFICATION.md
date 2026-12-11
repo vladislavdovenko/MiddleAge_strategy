@@ -584,3 +584,7 @@ Test-only 120-day comparison with Test12 at cf6e55ee3377529112bfc651d89a49a006fa
 
 ## Controlled economy Test14 (2026-12-11)
 Single 120-day (2880 hourly steps) run using the exact Test12 scenario and Test13 code/presets. After world generation and before WorldBuilder.Build, override caravan slots to 2 for each of village:1, village:2 and village:3, 4 for city:1, and preserve estate:1 at 1 (11 total). No random draws, locations, populations, initial balances, trade rules or other parameters changed. Temporary runner patch only; no production core or schema changes. Compare against archived Test13 run 48776244996. Archive all input presets, initial site records, patch, daily population/stocks/prices, full events and final state; validate initial generated records differ only in slots, expected final slots, site positions, money conservation, duration and food residual. Runtime pending at launch.
+
+
+## Controlled economy Test15 (2026-12-11)
+Repeat Test14 from hour zero, same seed 421, map, initial sites, presets, and transient post-generation caravan slot overrides (2 per village, 4 city, 1 estate), extending duration only to 360 days (8640 hourly steps). Daily exports and 120/240/360-day summaries. Assert the day-120 checkpoint reproduces Test14 population 633, fields 120, money 4143.76, and food stocks within numerical tolerance. No production logic or parameter changes. Archive input presets, full event stream, site histories and final snapshot. Runtime pending at launch.
