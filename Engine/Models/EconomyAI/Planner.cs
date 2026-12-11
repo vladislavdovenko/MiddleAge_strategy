@@ -8,7 +8,7 @@ public static class Planner
         return s.Resources.Select(r=>{
             // Forecast shortages are cumulative unmet needs, never negative stocks.
             double missing=a.Points[^1].Deficits[r.Id]+Math.Max(0,r.Reserve-a.Points[^1].Stocks[r.Id]);
-            if(s.Farm is Farm f&&r.Id==f.Tools)missing+=Math.Max(0,f.Count*f.ToolOptimal-f.ToolStock-f.DistributionStock);
+            if(s.Farm is Farm f&&r.Id==f.Tools)missing+=Math.Max(0,f.Count*f.ToolOptimal-a.Points[^1].FieldTools-a.Points[^1].DistributionStock);
             double safe=r.MaySell?Math.Max(0,a.Points.Min(x=>x.Stocks[r.Id])-r.Reserve):0;
             // Food-producing farms may not sell if seed deficit or hunger is forecast.
             if(r.Id==s.Food&&(a.Points[^1].SeedDeficit>p.Epsilon||a.Score[1]>p.Epsilon))safe=0;
@@ -22,7 +22,7 @@ public static class Planner
         var baseline=ForecastModel.Run(s,p);
         var offers=Offers(s,p,baseline);
         Operation? chosen=null;var best=baseline;int count=0;
-        foreach(var m in markets.Where(m=>m.Hours>0&&2*m.Hours<=p.HorizonHours).OrderBy(m=>m.Hours).ThenBy(m=>m.Id,StringComparer.Ordinal).Take(p.MaxMarkets))
+        foreach(var m in markets.Where(m=>m.Hours>0&&2*m.Hours<=p.HorizonHours&&offers.Any(o=>m.Quotes.Any(q=>q.Resource==o.Resource&&((o.Buy>minQuantity&&q.Offer>minQuantity)||(o.Sell>minQuantity&&q.Want>minQuantity&&q.Budget>0))))).OrderBy(m=>m.Hours).ThenBy(m=>m.Id,StringComparer.Ordinal).Take(p.MaxMarkets))
         {
             var buys=new List<Line>();var sells=new List<Line>();
             foreach(var o in offers){var q=m.Quotes.FirstOrDefault(x=>x.Resource==o.Resource);if(q is null)continue;
