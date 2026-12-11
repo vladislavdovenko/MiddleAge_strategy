@@ -1,0 +1,91 @@
+name: Test14 all villages two caravans; city four
+on:
+  push:
+    branches: [test/economy-14-caravan-capacity]
+    paths: ['.github/workflows/economy-test14.yml']
+  workflow_dispatch:
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run controlled variant
+        run: |
+          set -euo pipefail
+          mkdir -p out/test14/{variant,inputs}
+          cp Content/Campaigns/EconomyTest/Test12.json out/test14/inputs/scenario.json
+          cp Engine/Models/Economy/Data/Test12.json out/test14/inputs/economy.json
+          cp Engine/Models/WorldObjects/Data/Test12.json out/test14/inputs/object-catalog.json
+          cp Engine/Models/Resources/Data/Presets/Terrain/EconomyTest11.json out/test14/inputs/terrain.json
+          cp Engine/Models/Resources/Data/Presets/Physics/NGStandard.json out/test14/inputs/physics.json
+          cp Engine/Models/Resources/Data/Presets/Terrain/InfluenceTest03.json out/test14/inputs/influence-terrain.json
+          cp Engine/Models/Resources/Data/Presets/Physics/InfluenceTest03.json out/test14/inputs/influence-physics.json
+          printf '%s\n' '{"village:1":2,"village:2":2,"village:3":2,"city:1":4,"estate:1":1}' > out/test14/inputs/variant-caravan-slots.json
+          printf 'commit=%s\nbase=3c42030bdb729ca8ef621352441a879b39baab07\nhours=2880\n' "$GITHUB_SHA" > out/test14/inputs/run-metadata.txt
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('Apps/Headless/Program.cs')
+          s=p.read_text()
+          old='world=WorldBuilder.Build(WorldGenerator.Generate(g,e,data,new TerrainGraphBuilder()),e,data);'
+          new='var generated=WorldGenerator.Generate(g,e,data,new TerrainGraphBuilder()); var original=generated.Sites; var adjusted=original.Select(x=>x.Site.Id.StartsWith("village:") ? x with { Site=x.Site with { CaravanSlots=2 } } : x.Site.Id=="city:1" ? x with { Site=x.Site with { CaravanSlots=4 } } : x).ToArray(); if(original.Count(x=>x.Site.Id.StartsWith("village:"))!=3 || original.Count(x=>x.Site.Id=="city:1")!=1 || original.Any(x=>x.Site.Id.StartsWith("village:") && x.Site.CaravanSlots!=0)) throw new InvalidOperationException("Unexpected baseline caravan slots"); Files.Write(Path.Combine(outDir,"initial-sites-before.json"),original); Files.Write(Path.Combine(outDir,"initial-sites-after.json"),adjusted); world=WorldBuilder.Build(generated with { Sites=adjusted },e,data);'
+          assert s.count(old)==1
+          p.write_text(s.replace(old,new))
+          PY
+          git diff -- Apps/Headless/Program.cs > out/test14/inputs/variant.patch
+          dotnet run --project Apps/Headless/Economy.Headless.csproj -c Release -- --root "$PWD" --config "$PWD/Content/Campaigns/EconomyTest/Test12.json" --hours 2880 --sample-hours 24 --out out/test14/variant
+      - name: Validate and summarize comparison
+        run: |
+          python - <<'PY'
+          import csv,json,collections,pathlib,statistics
+          root=pathlib.Path('out/test14')
+          def read(case,file):return list(csv.DictReader((root/case/file).open()))
+          def get(case,file):return json.loads((root/case/file).read_text())
+          variant=read('variant','sites.csv')
+          before=get('variant','initial-sites-before.json')
+          after=get('variant','initial-sites-after.json')
+          expected_slots={'city:1':4,'estate:1':1,'village:1':2,'village:2':2,'village:3':2}
+          assert len(before)==len(after)==5
+          for a,b in zip(before,after):
+              assert a['site']['id']==b['site']['id']
+              a['site']['caravanSlots']=expected_slots[a['site']['id']]
+              assert a==b
+          for case,rows in [('variant',variant)]:
+              h=read(case,'history.csv')
+              assert float(h[-1]['hour'])==2880
+              assert abs(float(h[-1]['food_residual']))<1e-6
+              initial={x['id']:int(x['population']) for x in rows if float(x['hour'])==0}
+              assert initial=={'village:1':160,'village:2':160,'village:3':160,'city:1':120,'estate:1':40}
+              ins=get(case,'inspector.json')
+              slots={x['site']['id']:x['site']['caravanSlots'] for x in ins['sites']}
+              assert slots==expected_slots
+              assert abs(float(h[-1]['money'])-float(h[0]['money']))<1e-8
+              assert abs(float(h[0]['money'])-4143.76)<1e-8
+              assert {x['site']['id']:x['site']['cell'] for x in ins['sites']}==json.loads((root/'inputs/scenario.json').read_text())['siteCells']
+              print('CASE:',case,'SLOTS:',slots,'TOTALS:',h[0],h[-1])
+              for row in rows:
+                  day=float(row['hour'])/24
+                  if day in (0,7,14,21,28,35,42,49,56,63,70,77,84,91,98,105,112,119,120):print('SITE:',case,'day',day,row)
+              events=[json.loads(l) for l in (root/case/'events.jsonl').open()]
+              kinds=collections.Counter(e.get('kind',e.get('Kind')) for e in events)
+              print('EVENT_COUNTS:',case,dict(kinds))
+              for kind in ('Trade','TradeRefused','PartialTrade','Dispatched','Returned'):
+                  matches=[e for e in events if str(e.get('kind',e.get('Kind'))).lower()==kind.lower()]
+                  print('EVENT_EXAMPLES:',case,kind,matches[:5])
+              for site in initial:
+                  site_rows=[r for r in rows if r['id']==site]
+                  first_dead=next((float(r['hour'])/24 for r in site_rows if int(r['population'])<initial[site]),None)
+                  print('SITE_DEATH_ONSET:',case,site,first_dead)
+              with (root/case/'trade-diagnostics.jsonl').open('w') as out:
+                  for e in events:
+                      if any(k in str(e.get('kind',e.get('Kind'))).lower() for k in ('trade','reject','dispatch','return','arrival')):out.write(json.dumps(e)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: controlled-economy-Test14
+          path: out/test14
+          if-no-files-found: error
