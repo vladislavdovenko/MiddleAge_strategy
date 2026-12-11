@@ -2,7 +2,7 @@ name: EconomyAI 2.0 unit and 360-day integration tests
 on:
   push:
     branches: [engine/economy-ai-2]
-    paths: ['.github/workflows/economy-economy-ai-2.yml']
+    paths: ['.github/workflows/economy-ai-2.yml']
   workflow_dispatch:
 jobs:
   experiment:
