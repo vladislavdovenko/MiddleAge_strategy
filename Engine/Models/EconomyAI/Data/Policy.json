@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "horizonHours": 336,
+  "checkpointHours": 168,
+  "reserveDays": 2,
+  "maxMarkets": 3,
+  "epsilon": 0.01,
+  "fixedPrices": null
+}
