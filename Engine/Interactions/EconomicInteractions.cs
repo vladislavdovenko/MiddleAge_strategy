@@ -11,7 +11,7 @@ public sealed partial class EconomicInteractions:IWorldModule
     private readonly Func<IResourceModel> resource;
     private readonly IObjectModel objects;private readonly IEconomyModel economy;private readonly IKnowledgeModel knowledge;private readonly int seed;private readonly IRoutingModel routing;
     private IResourceModel R=>resource();private EconomySettings S= new();private double next=1;
-    public EconomicInteractions(Func<IResourceModel> resource,IObjectModel objects,IEconomyModel economy,IKnowledgeModel knowledge,IRoutingModel routing,int seed){this.resource=resource;this.objects=objects;this.economy=economy;this.knowledge=knowledge;this.seed=seed;this.routing=routing;S=economy.Settings;}
+    public EconomicInteractions(Func<IResourceModel> resource,IObjectModel objects,IEconomyModel economy,IKnowledgeModel knowledge,IRoutingModel routing,int seed,EconomyAI.Policy? policy=null){aiPolicy=policy??new();this.resource=resource;this.objects=objects;this.economy=economy;this.knowledge=knowledge;this.seed=seed;this.routing=routing;S=economy.Settings;}
     public string Id=>"world.economic-interactions";public int Version=>2;public IReadOnlyList<string> Dependencies=>["resources","objects","economy","knowledge","routing"];public double? NextHour=>next;
     private string Food=>S.FoodResource;
     private static string InfluenceId(string owner)=>"influence:"+owner;
@@ -23,13 +23,13 @@ public sealed partial class EconomicInteractions:IWorldModule
         if(hour%S.MarketReviewHours==0)ReviewMarkets(hour);
         AdvanceCaravans(hour);
         if(hour%S.MarketReportHours==0)SendReports(hour);
-        if(hour%S.TradeReviewHours==0)Dispatch(hour);
+        if(aiPolicy.Enabled?(hour%24==0||hour%S.RentPeriodHours==0||(hour>=S.RentPeriodHours&&hour%S.RentPeriodHours==S.SowingDelayHours)||forecastDirty):hour%S.TradeReviewHours==0)Dispatch(hour);forecastDirty=false;
         if(economy.TotalMoney!=economy.InitialMoney)throw new InvalidOperationException("Money conservation failure");next=hour+1;
     }
     private Dictionary<int,double> rentBaseline=new();
     private Dictionary<string,double> localFood=new(),localFoodCollected=new(),foodNeed=new();
-    public record InteractionState(double Next,Dictionary<int,double> RentBaseline,Dictionary<string,double> LocalFood,Dictionary<string,double> LocalFoodCollected,Dictionary<string,double> FoodNeed);
-    public JsonElement Capture()=>StateJson.Pack(new InteractionState(next,rentBaseline,localFood,localFoodCollected,foodNeed));public void Restore(JsonElement value){var state=StateJson.Unpack<InteractionState>(value);next=state.Next;rentBaseline=state.RentBaseline;localFood=state.LocalFood;localFoodCollected=state.LocalFoodCollected;foodNeed=state.FoodNeed;S=economy.Settings;}
+    public record InteractionState(double Next,Dictionary<int,double> RentBaseline,Dictionary<string,double> LocalFood,Dictionary<string,double> LocalFoodCollected,Dictionary<string,double> FoodNeed,EconomyAI.Policy? AiPolicy=null);
+    public JsonElement Capture()=>StateJson.Pack(new InteractionState(next,rentBaseline,localFood,localFoodCollected,foodNeed,aiPolicy));public void Restore(JsonElement value){var state=StateJson.Unpack<InteractionState>(value);next=state.Next;rentBaseline=state.RentBaseline;localFood=state.LocalFood;localFoodCollected=state.LocalFoodCollected;foodNeed=state.FoodNeed;aiPolicy=state.AiPolicy??aiPolicy;S=economy.Settings;}
     private double Dist(int a,int b)=>Math.Sqrt(Math.Pow(a%R.Width-b%R.Width,2)+Math.Pow(a/R.Width-b/R.Width,2));
     private LandPolicy Land=>new(S.HouseholdPeople,S.VillageRadiusCells,S.DevelopmentFoodCost,S.DevelopmentHoursPerCell,S.DevelopmentReserveDays,S.DevelopmentSourceTerrain,S.DevelopmentTargetTerrain);
     private int DesiredFields(Site v)=>objects.DesiredFields(v,Land);
