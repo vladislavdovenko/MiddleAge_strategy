@@ -10,7 +10,7 @@ namespace World.Interactions;
 // No forecast decision mutates the real world. Trade.cs remains the transaction executor.
 public sealed partial class EconomicInteractions
 {
-    private AI.Policy aiPolicy=new();
+    private AI.Policy aiPolicy=new();private bool forecastDirty;
     private double RouteHours(string from,string to)=>from==to?0:routing.FindRoute(from,to,S.RouteRiskWeightHours)?.Hours??double.PositiveInfinity;
     private AI.Flow[] ForecastTrips(Site home,double hour)
     {
