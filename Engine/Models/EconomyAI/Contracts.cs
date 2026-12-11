@@ -1,6 +1,9 @@
 namespace EconomyAI;
 // All amounts are in simulation units, time in hours, rates per day unless stated otherwise.
-public sealed record Policy(double HorizonHours=336,double CheckpointHours=168,double ReserveDays=2,int MaxMarkets=3,double Epsilon=0.01,bool Enabled=true,Dictionary<string,double>? FixedPrices=null);
+public sealed record Policy(double HorizonHours=336,double CheckpointHours=168,double ReserveDays=2,int MaxMarkets=3,double Epsilon=0.01,bool Enabled=true,Dictionary<string,double>? FixedPrices=null)
+{
+    public void Validate(){if(HorizonHours!=336||CheckpointHours!=168||!double.IsFinite(ReserveDays)||ReserveDays<0||MaxMarkets<1||!double.IsFinite(Epsilon)||Epsilon<0||FixedPrices?.Values.Any(x=>!double.IsFinite(x)||x<=0)==true)throw new ArgumentException("Invalid EconomyAI policy");}
+}
 public sealed record Resource(string Id,double Stock,double Capacity,double Demand,bool MayBuy,bool MaySell,double Reserve);
 public sealed record Recipe(Dictionary<string,double> Inputs,Dictionary<string,double> Outputs,bool Nutrition);
 public sealed record Farm(string Food,string Tools,int Count,double FoodStock,double ToolStock,double DistributionStock,double FoodCapacity,double FoodRateHour,double OtherFactor,double FoodMin,double FoodOptimal,double FoodFloor,double ToolMin,double ToolOptimal,double ToolFloor,double ToolWearDay,double FoodDecayHour,double ToolDecayHour,double SeedPerField,double RentFraction,double HarvestHours,double SowDelayHours,double ReleasePerHour,double DistributionDelayHours=24,bool Saturating=false);
