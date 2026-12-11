@@ -17,7 +17,7 @@ public static class ForecastModel
         double Take(string r,double amount){double q=Math.Min(Math.Max(0,amount),stock.GetValueOrDefault(r));stock[r]=stock.GetValueOrDefault(r)-q;return q;}
         void Add(string r,double q){if(!stock.ContainsKey(r))return;if(q>=0)stock[r]=Math.Min(cap[r],stock[r]+q);else {double missing=-q-Take(r,-q);if(missing>Tiny)deficit[r]+=missing;}}
         void Apply(){foreach(var x in queue.Where(x=>x.Hour<=now+Tiny).ToArray()){Add(x.Resource,x.Quantity);cash+=x.Cash;if(cash<0)throw new InvalidOperationException("Forecast negative available cash");queue.Remove(x);}}
-        Point Capture()=>new(now,new(stock),new(deficit),cash,seedDef,prodDef,toolDef,new(produced));
+        Point Capture()=>new(now,new(stock),new(deficit),cash,seedDef,prodDef,toolDef,new(produced),fieldFood,fieldTools,distribution);
         double NextCalendar(double interval,double offset){double t=(Math.Floor((now-offset)/interval)+1)*interval+offset;return t<=now+Tiny?t+interval:t;}
         double Factor(double per,double min,double opt,double floor)=>per<min?0:floor+(1-floor)*Math.Clamp(per/Math.Max(Tiny,opt),0,1);
         Apply();points.Add(Capture());
@@ -55,7 +55,7 @@ public static class ForecastModel
                 scale=Math.Max(0,scale);
                 // Nutrition and storage saturation are not raw-material deficits.
                 double nutritionScale=potential*(recipe.Nutrition&&foodNeed>Tiny?fed/foodNeed:1);
-                foreach(var x in recipe.Inputs.Where(x=>x.Value>0))prodDef+=Math.Max(0,nutritionScale*x.Value-stock.GetValueOrDefault(x.Key))/Math.Max(Tiny,x.Value*s.Population);
+                foreach(var x in recipe.Inputs.Where(x=>x.Value>0)){double missing=Math.Max(0,nutritionScale*x.Value-stock.GetValueOrDefault(x.Key));prodDef+=missing/Math.Max(Tiny,x.Value*s.Population);deficit[x.Key]+=missing;}
                 foreach(var x in recipe.Inputs)Take(x.Key,x.Value*scale);
                 foreach(var x in recipe.Outputs){Add(x.Key,x.Value*scale);produced[x.Key]+=x.Value*scale;}
             }
