@@ -1,0 +1,9 @@
+{
+  "name":"Базова модель",
+  "templates":{
+    "household":{"people":4,"sown":16,"water":1,"efficiency":1,"cattle":0},
+    "village":{"type":"village","population":0,"count":10,"stock":{"food":280,"tools":10},"coins":4,"wagons":1,"reserveDays":7,"recipe":null,"workers":0},
+    "manor":{"type":"estate","population":12,"count":0,"stock":{"food":84,"tools":1},"coins":56,"wagons":2,"reserveDays":7,"recipe":"smith","workers":5}
+  },
+  "trial":{"food":28,"tools":1,"influence":1,"distance":20,"autoTrade":true}
+}

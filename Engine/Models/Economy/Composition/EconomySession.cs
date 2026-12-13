@@ -13,9 +13,9 @@ public sealed class EconomySession
     public IGraphEconomy Economy {get;}
     public WorldSimulator Clock {get;}
 
-    public EconomySession(GraphSetup setup)
+    public EconomySession(GraphSetup setup, Watch? watch=null)
     {
-        var model=new GraphEconomy(setup,config=>new LabRoutes(config));
+        var model=new GraphEconomy(setup,config=>new LabRoutes(config),watch);
         Economy=model;
         Clock=new WorldSimulator([model]);
     }

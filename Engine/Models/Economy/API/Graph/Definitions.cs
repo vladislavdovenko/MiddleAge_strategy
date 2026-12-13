@@ -10,14 +10,20 @@ public sealed record CropCalendar(int PeriodDays, int[] SowDays, int[] HarvestDa
 public sealed record CropDates(long NextSow, long NextHarvest);
 public sealed record SiteType(string Id, string Name, int Level, int[] Partners,
     bool Households, bool CollectsRent, bool Represents, string[] Recipes);
+public enum ToolCurve { TwoStage, Linear }
+public enum RentBasis { Gross, AfterSeed }
 public sealed record FarmRules(
     int FullCrew, int MinPeople, int MaxPeople,
     decimal SeedMin, decimal SeedMax, decimal BaseYieldPerSeed,
     decimal BasicTools, decimal OptimalTools, decimal BasicGain, decimal FurtherGain,
-    decimal WearPerCycle, decimal RentCap, decimal MilkPerDay, decimal MeatPerHead);
+    decimal WearPerCycle, decimal RentCap, decimal MilkPerDay, decimal MeatPerHead,
+    ToolCurve ToolCurve=ToolCurve.TwoStage, RentBasis RentBasis=RentBasis.Gross,
+    bool AllowSlaughter=true);
 public sealed record Rules(string Food, string Tools, int StepHours, int CycleDays,
-    decimal RationPerDay, decimal SpeedKmH, decimal Load, FarmRules Farm);
-public sealed record Catalog(Rules Rules, Commodity[] Goods, SiteType[] Types, Recipe[] Recipes);
+    decimal RationPerDay, decimal SpeedKmH, decimal Load, FarmRules Farm,
+    CropCalendar? DefaultCalendar=null);
+public sealed record Catalog(Rules Rules, Commodity[] Goods, SiteType[] Types, Recipe[] Recipes,
+    ObjectTemplates? Templates=null);
 
 // One household = one cultivated cell. Sown has already left the communal warehouse.
 public sealed record Household(string Id, int People, decimal Sown, decimal Water = 1,

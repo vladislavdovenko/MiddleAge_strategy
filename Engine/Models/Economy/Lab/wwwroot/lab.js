@@ -73,9 +73,10 @@ function fresh(type){
   population:0,fields:fieldsForNode(type,'s'+key),stock:{},coins:0,wagons:1,reserveDays:setup.catalog.rules.cycleDays,
   recipe:null,workers:0,influence:{}};
 }
-function editSite(add=false){
+async function editSite(add=false){
  if(!editOnly())return;
- const n=add?fresh(kind($('kind').value)):site(selected);
+ let n=add?fresh(kind($('kind').value)):site(selected);
+ if(add&&setup.catalog.templates)n=await api('model/site',{setup,site:n});
  const t=kind(n.type),cat=setup.catalog;
  let form=wrap(field('name','Назва',n.name,'text')+field('coins','Срібло',n.coins)+field('wagons','Каравани',n.wagons)+field('reserve','Запас їжі, діб',n.reserveDays)+
     cat.goods.map((g,i)=>field('stock'+i,g.name,n.stock[g.id]??0)).join(''));
@@ -88,7 +89,7 @@ function editSite(add=false){
    form+='<details '+(cal?'open':'')+'><summary>Календар полів</summary>'+
      '<p><label><input id="localCalendar" type="checkbox" '+(cal?'checked':'')+'> Окремий розклад для цього села</label></p>'+
      '<div id="localDates" '+(cal?'':'hidden')+'><p class="small">Події відбуваються наприкінці вказаних діб. Для кількох зборів запишіть дні через кому, наприклад посів 1, 9 і збір 6, 15 у періоді 16 діб.</p>'+
-     wrap(field('period','Період, діб',cal?.periodDays??cat.rules.cycleDays)+field('sowDays','Дні посіву',cal?.sowDays?.join(', ')??1,'text')+field('harvestDays','Дні збору',cal?.harvestDays?.join(', ')??cat.rules.cycleDays,'text'))+
+     wrap(field('period','Період, діб',cal?.periodDays??cat.rules.defaultCalendar?.periodDays??cat.rules.cycleDays)+field('sowDays','Дні посіву',cal?.sowDays?.join(', ')??cat.rules.defaultCalendar?.sowDays.join(', ')??1,'text')+field('harvestDays','Дні збору',cal?.harvestDays?.join(', ')??cat.rules.defaultCalendar?.harvestDays.join(', ')??cat.rules.cycleDays,'text'))+
      '</div></details>';
  }else form+=wrap(field('pop','Населення',n.population));
  const recipes=cat.recipes.filter(r=>t.recipes.includes(r.id));
@@ -284,7 +285,7 @@ function inspector(){
     row('Нестача за добу',num(a.missingFood))+row('Караванів зайнято',m.busyWagons+' / '+n.wagons)+
     (lord?row('Власник',title(lord)):'')+ (t.households?row('Господарства',a.fields.length)+row('Посіяно',num(a.fields.reduce((s,h)=>s+h.sown,0)))+
     row('Насіння у фонді',num(a.seedFund))+row('Худоба',a.fields.reduce((s,h)=>s+h.cattle,0)):'')+
-    (m.dates?row('За календарем',n.calendar?'Власний · '+n.calendar.periodDays+' діб':'Спільний · '+setup.catalog.rules.cycleDays+' діб')+
+    (m.dates?row('За календарем',n.calendar?'Власний · '+n.calendar.periodDays+' діб':'Спільний · '+(setup.catalog.rules.defaultCalendar?.periodDays??setup.catalog.rules.cycleDays)+' діб')+
       row('Посів за розкладом','через '+num(m.dates.nextSow-state.hour)+' год')+row('Збір за розкладом','через '+num(m.dates.nextHarvest-state.hour)+' год'):'')+
     (n.recipe?row('Працівників у майстерні',num(a.batch?.workers??(running()?0:Math.min(n.workers,m.freeWorkers))))+
       row('Цикл майстерні',setup.catalog.recipes.find(r=>r.id===n.recipe).cycleHours+' год')+
@@ -304,10 +305,10 @@ function render(){
  const r=setup.catalog.rules,sc=setup.scenario;
  $('worldName').textContent=sc.name;
  $('clock').textContent=running()?`День ${Math.floor(state.hour/24)+1} · ${String(state.hour%24).padStart(2,'0')}:00`:'Початковий стан';
- $('step').textContent='+'+r.stepHours+' год';$('cycle').textContent='+'+r.cycleDays+' днів';
+ $('step').textContent='+'+r.stepHours+' год';$('cycle').textContent='+'+(r.defaultCalendar?.periodDays??r.cycleDays)+' днів';
  $('totals').textContent='Населення '+num(markets.reduce((s,a)=>s+a.population,0))+'  ·  Срібло '+num(state.accounts.reduce((s,a)=>s+a.money,0))+'  ·  Рейси '+state.shipments.length;
  $('auto').checked=sc.autoTrade;
- for(const id of ['auto','add','kind','defs','cycles','link'])$(id).disabled=running();
+ for(const id of ['auto','add','kind','defs','cycles','link','profile'])$(id).disabled=running();
  $('link').classList.toggle('on',linkFrom!==null);
  $('link').textContent=linkFrom!==null?'Скасувати':'＋ Зв’язок';
  $('delink').hidden=edge<0||running();
@@ -341,15 +342,41 @@ $('save').onclick=()=>{
  tell(running()?'Експортовано стан світу з усіма рейсами.':'Експортовано сценарій і каталог.');
 };
 $('open').onclick=()=>{stop();$('file').click()};
+$('profile').onclick=()=>{if(editOnly())$('profileFile').click()};
+function applyProfile(profile){
+ if(!editOnly())return;
+ check(profile.format==='economy.model'&&profile.version===1,'Оберіть файл моделі з лабораторії об’єктів.');
+ const c=profile.catalog,h=c.templates.household;
+ open('Застосувати модель · '+profile.name,
+   '<p>Світ отримає правила виробництва, календар, норми, базові ціни та шаблони для нових об’єктів.</p>'+
+   '<p>Людей у родині — '+esc(h.people)+'. Посів — '+esc(h.sown)+'. Період полів — '+esc(c.rules.defaultCalendar?.periodDays??c.rules.cycleDays)+' діб.</p>'+
+   '<h3>Зміни для вже створених об’єктів</h3>'+
+   '<p><label><input type="checkbox" id="modelFields"> Замінити склад, посів, худобу й умови полів усіх типових родин</label></p>'+
+   '<p><label><input type="checkbox" id="modelPolicies"> Замінити ремесло, працівників, резерв і місцеві заявки сіл та маєтків</label></p>'+
+   '<p><label><input type="checkbox" id="modelCalendar"> Перевести села з місцевих календарів на спільний</label></p>'+
+   '<p class="small">Гроші, запаси, каравани, кількість полів, назви та зв’язки збережуться. Умови лабораторного досліду не переносяться.</p>',
+   async()=>{
+     const next=await api('model/apply',{setup,profile,families:$('modelFields').checked,
+       policies:$('modelPolicies').checked,removeLocalCalendars:$('modelCalendar').checked});
+     await execute({setup:next},0,'Застосовано модель «'+profile.name+'». Збережіть світ разом з новими правилами.');
+     dirty=true;
+   });
+}
+$('profileFile').onchange=guard(async()=>{
+ const file=$('profileFile').files[0];$('profileFile').value='';
+ if(file)applyProfile(JSON.parse(await file.text()));
+});
 $('file').onchange=guard(async()=>{
- const file=$('file').files[0];$('file').value='';if(!file||!canLeave())return;
+ const file=$('file').files[0];$('file').value='';if(!file)return;
  const j=JSON.parse(await file.text());
+ if(j.format==='economy.model')return applyProfile(j);
+ if(!canLeave())return;
  await loadSetup(j.modules?{save:j}:{setup:j.scenario?j:{catalog:setup.catalog,scenario:j}});
  $('preset').value='';
 });
 $('cycles').onclick=editCycles;
 $('defs').onclick=editCatalog;
-$('add').onclick=()=>editSite(true);
+$('add').onclick=guard(()=>editSite(true));
 $('auto').onchange=guard(()=>modify(d=>d.scenario.autoTrade=$('auto').checked));
 $('link').onclick=()=>{
  linkFrom=linkFrom===null?'':null;edge=-1;render();tell(linkFrom===null?'Скасовано.':layer==='ownership'?'Спочатку оберіть підлеглий об’єкт, потім власника.':'Оберіть перший, а потім другий об’єкт.');
@@ -389,7 +416,7 @@ $('step').onclick=guard(()=>{stop();return advance(1)});
 $('day').onclick=guard(()=>{stop();return advance(24/setup.catalog.rules.stepHours)});
 $('cycle').onclick=guard(async()=>{
  stop();
- let left=24*setup.catalog.rules.cycleDays/setup.catalog.rules.stepHours;
+ let left=24*(setup.catalog.rules.defaultCalendar?.periodDays??setup.catalog.rules.cycleDays)/setup.catalog.rules.stepHours;
  while(left>0){const n=Math.min(120,left);await advance(n);left-=n}
 });
 $('back').onclick=guard(async()=>{
@@ -404,6 +431,16 @@ $('play').onclick=guard(async()=>{
 async function boot(){
  presets=await api('presets');
  html('preset',option('','Зразки світів')+presets.map((p,i)=>option(i,p.scenario.name,i===0)).join(''));
+ if(location.hash==='#from-study'){
+   const source=sessionStorage.getItem('study-world');
+   if(source){$('preset').value='';return loadSetup({setup:JSON.parse(source)})}
+ }
  await loadSetup({setup:presets[0]});
 }
+$('study').onclick=guard(()=>{
+ stop();
+ if(!setup)return;
+ sessionStorage.setItem('graph-setup',JSON.stringify({setup,site:selected}));
+ if(!window.open('/objects.html#from-graph','_blank'))tell('Дозвольте відкриття нової вкладки для досліду.',true);
+});
 guard(boot)();

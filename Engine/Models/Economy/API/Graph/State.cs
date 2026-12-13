@@ -16,8 +16,14 @@ public sealed record Quote(string Site, string Good, decimal OnHand, decimal Inc
 public sealed record Assessment(string Site, int Population, int FreeWorkers, int BusyWagons,
     decimal DayNeed, decimal LastDeficit, Quote[] Quotes, CropDates? Dates = null);
 public sealed record GraphView(GraphState State, Assessment[] Markets);
+// Optional observation, independent of the journal, saved state and simulation decisions.
+public sealed record Watch(string Site, string? Field = null);
+public sealed record Reading(long Hour, int People, int Cattle, decimal Sown,
+    decimal Food, decimal Tools, decimal Fund, decimal Coins, int Spare,
+    decimal SeedUsed, Entry[] Events);
 public interface IGraphEconomy
 {
+    Reading? ReadWatch();
     GraphView Inspect();
     Route? RouteBetween(string from, string to);
 }

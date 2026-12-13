@@ -23,6 +23,8 @@ public static class DefinitionCheck
         var (c, s) = setup;
         var r = c.Rules;
         var f = r.Farm;
+        if (r.DefaultCalendar!=null) CropSchedule.Validate(r.DefaultCalendar,"спільний");
+        Require(Enum.IsDefined(f.ToolCurve) && Enum.IsDefined(f.RentBasis), "Невідоме правило врожаю або ренти.");
         var goods = Ids(c.Goods.Select(x => x.Id), "товар");
         Ids(c.Types.Select(x => x.Id), "тип");
         var recipes = Ids(c.Recipes.Select(x => x.Id), "робота");

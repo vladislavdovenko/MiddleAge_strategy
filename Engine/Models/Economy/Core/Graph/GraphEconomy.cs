@@ -7,6 +7,8 @@ namespace Economy.Core.Graph;
 public sealed class GraphEconomy : IGraphEconomy, IWorldModule
 {
     readonly RouteFactory routes;
+    readonly Watch? watch;
+    Reading? reading;
     Network network;
     GraphState state;
     public string Id => "economy.graph";
@@ -14,21 +16,27 @@ public sealed class GraphEconomy : IGraphEconomy, IWorldModule
     public IReadOnlyList<string> Dependencies => [];
     public double? NextHour => state.Hour + network.Rules.StepHours;
 
-    public GraphEconomy(GraphSetup setup, RouteFactory routes)
+    public GraphEconomy(GraphSetup setup, RouteFactory routes, Watch? watch=null)
     {
         this.routes = routes;
+        this.watch = watch;
         network = new Network(StateJson.Copy(setup),routes);
         state = new GraphState(network.Setup,0,0,network.Sites.Select(n =>
             new Account(n.Id,n.Coins,new(n.Stock),[..n.Fields])).ToArray(),[],[]);
+        if(watch!=null) reading=new Step(network,state,watch).Read();
     }
 
     public void Tick(double hour)
     {
         if (hour != NextHour) throw new InvalidOperationException("Unexpected economy step");
         // All writes are private to this step until every operation succeeds.
-        state = new Step(network,state).Advance((long)hour);
+        var step=new Step(network,state,watch);
+        var updated=step.Advance((long)hour);
+        if(watch!=null) reading=step.Read();
+        state=updated;
     }
 
+    public Reading? ReadWatch() => reading is null ? null : reading with {Events=[..reading.Events]};
     public GraphView Inspect() => StateJson.Copy(new GraphView(state,new Step(network,state).Assess()));
     public Route? RouteBetween(string from, string to) => network.Roads.Between(from,to) is { } r ? StateJson.Copy(r) : null;
     public JsonElement Capture() => StateJson.Pack(state);
@@ -93,6 +101,7 @@ public sealed class GraphEconomy : IGraphEconomy, IWorldModule
                 t.Delivered != (t.Arrival<=candidate.Hour))
                 throw new InvalidDataException("Некоректний контракт.");
         }
+        if(watch!=null) reading=new Step(next,candidate,watch).Read();
         network = next;
         state = candidate;
     }

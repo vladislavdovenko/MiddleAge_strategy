@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../Composition/Economy.Composition.csproj"/>
     <Content Include="../Data/Graph/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <Content Include="../Data/Studies/*.json" Link="Studies/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Include="../../../../Content/Campaigns/EconomyGraph/*.json" Link="Scenarios/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <Content Update="wwwroot/**/*" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>

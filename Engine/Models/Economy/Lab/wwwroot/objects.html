@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Economy Lab · Досліди</title>
+<link rel="stylesheet" href="objects.css">
+<script defer src="objects.js"></script>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo"><svg viewBox="0 0 36 40" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M3 3h30v18Q33 31 18 38Q3 31 3 21Z"/><path fill="currentColor" d="M18 5q6 6 0 11q-6-5 0-11M9 11q8 0 8 10q-8-1-8-10m18 0q-8 0-8 10q8-1 8-10M9 19q8 0 8 10q-8-1-8-10m18 0q-8 0-8 10q8-1 8-10"/><path stroke="currentColor" stroke-width="1.6" d="M18 14v19"/></svg>Economy Lab<span>0.3</span></div>
+  <nav id="levels" aria-label="Об’єкт досліду">
+   <button data-level="household">Господарство</button><button data-level="village">Село</button><button data-level="manor">Маєток</button>
+  </nav>
+  <div class="actions">
+    <button id="world" title="Відкрити копію початкового світу у редакторі графів">Граф світу ↗</button>
+    <button id="load">Відкрити</button><input type="file" id="file" accept=".json" hidden>
+    <button id="save">Зберегти модель</button>
+    <button id="help" class="icon" aria-label="Як працює дослід">?</button>
+  </div>
+</div></header>
+<main>
+ <div class="options">
+  <div class="choose"><span id="worldName"></span><input id="modelName" aria-label="Назва моделі" maxlength="80" hidden><button id="standard" class="text">До шаблонів</button><select id="site" aria-label="Поселення"></select><select id="field" aria-label="Господарство"></select></div>
+  <div class="segment" id="scope"><button id="alone">Окремо</button><button id="linked">У зв’язці</button></div>
+  <div class="actions"><span id="status" role="status"></span><button id="pin" title="Зберегти криву й параметри для порівняння">＋ Зафіксувати A</button><button id="csv">CSV ↓</button></div>
+ </div>
+ <div id="error" role="alert" hidden></div>
+ <div class="layout">
+  <aside class="paper">
+   <div class="head"><h2 id="title">Параметри</h2><button class="text" id="reset">↺ Скинути</button></div>
+   <div id="settings"></div>
+   <button type="button" id="rules">Правила, формули й цикли…</button>
+   <p id="context"></p>
+  </aside>
+  <section id="report">
+    <div class="paper totals" id="totals"></div>
+    <div class="paper chart">
+      <div class="head"><div class="choose"><select id="metric" aria-label="Показник графіка"></select><strong id="reading"></strong></div>
+       <div class="choose"><label for="duration">Період</label><select id="duration" aria-label="Тривалість досліду">
+       <option value="7">7 діб</option><option value="14">14 діб</option><option value="28" selected>28 діб</option><option value="90">90 діб</option><option value="180">180 діб</option><option value="365">365 діб</option><option value="730">730 діб</option></select></div></div>
+      <div class="legend" id="legend"></div>
+      <div class="plot"><svg id="plot" role="img" aria-label="Зміна показника у часі"></svg><div id="tooltip" hidden></div></div>
+      <div class="controls">
+        <button class="icon" id="begin" aria-label="До початку" title="До початку">|◀</button>
+        <button class="accent" id="play">▶ Пуск</button>
+        <input type="range" min="0" max="1" value="1" id="seek" aria-label="Поточний момент">
+        <strong id="clock"></strong>
+        <button id="step">+6 год</button><button id="day">+1 доба</button><button id="cycle">+7 діб</button>
+      </div>
+    </div>
+    <div class="paper details">
+     <div class="head"><nav id="views"><button data-view="flow">Обмін</button><button data-view="balance">Самозабезпечення</button><button data-view="log">Журнал</button><button data-view="compare" hidden>А / Б</button></nav>
+     <select id="interval" aria-label="Проміжок підсумків"><option value="total">Від початку</option><option value="period">Останній повний цикл</option><option value="day">Остання доба</option></select></div>
+     <div id="body"></div>
+    </div>
+  </section>
+ </div>
+</main>
+<dialog id="modal"><div class="head"><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="Закрити">×</button></div>
+ <div id="dialogBody"></div><p id="dialogError" role="alert"></p><button class="accent" id="apply">Застосувати</button>
+</dialog>
+</body></html>

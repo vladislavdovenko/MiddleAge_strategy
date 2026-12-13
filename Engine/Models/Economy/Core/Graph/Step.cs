@@ -12,12 +12,17 @@ internal sealed partial class Step
     Rules R => world.Rules;
     FarmRules F => R.Farm;
     const int JournalLimit = 1000;
-    public Step(Network world, GraphState prior)
+    public Step(Network world, GraphState prior, Watch? watch=null)
     {
         this.world = world;
         accounts = prior.Accounts.ToDictionary(a => a.Id, a => a with { Stock=new(a.Stock), Fields=[..a.Fields] });
         trips = [..prior.Shipments];
         journal = [..prior.Journal];
+        this.watch=watch;
+        firstNewEntry=journal.Count;
+        if(watch!=null && (!accounts.TryGetValue(watch.Site,out var observed) ||
+            (watch.Field!=null && !observed.Fields.Any(h=>h.Id==watch.Field))))
+            throw new ArgumentException("Немає вибраного об’єкта спостереження.");
         hour=prior.Hour;
         sequence=prior.Sequence;
     }
@@ -57,7 +62,13 @@ internal sealed partial class Step
     void AnimalYield(string id)
     {
         var a=accounts[id];
-        var daily=a.Fields.Sum(h=>Math.Min(h.Cattle,Math.Max(0,h.People-F.FullCrew)))*F.MilkPerDay;
+        decimal daily=0;
+        foreach(var h in a.Fields)
+        {
+            var milk=Math.Min(h.Cattle,Math.Max(0,h.People-F.FullCrew))*F.MilkPerDay;
+            daily+=milk;
+            if(watch?.Field==h.Id) fieldMilk=milk;
+        }
         if(daily<=0)return;
         a.Stock[R.Food]=a.Stock.GetValueOrDefault(R.Food)+daily;
         Note("livestock",id,daily);
@@ -68,7 +79,7 @@ internal sealed partial class Step
         var a=accounts[id];
         var need=world.People(a)*R.RationPerDay;
         var available=a.Stock.GetValueOrDefault(R.Food);
-        for(int i=0;available<need && F.MeatPerHead>0 && i<a.Fields.Length;i++)
+        for(int i=0;F.AllowSlaughter && available<need && F.MeatPerHead>0 && i<a.Fields.Length;i++)
         {
             var h=a.Fields[i];
             var heads=(int)Math.Min(h.Cattle,decimal.Ceiling((need-available)/F.MeatPerHead));
@@ -90,24 +101,39 @@ internal sealed partial class Step
         int active=a.Fields.Count(h=>h.Sown>0);
         var tools=a.Stock.GetValueOrDefault(R.Tools);
         var perField=active==0?0:Math.Min(F.OptimalTools,tools/active);
-        var yield=F.BaseYieldPerSeed + F.BasicGain*Math.Min(1,perField/F.BasicTools)
-            + F.FurtherGain*Math.Max(0,perField-F.BasicTools);
-        decimal gross=0;
+        var yield=F.ToolCurve==ToolCurve.Linear
+            ? F.BaseYieldPerSeed + (F.BasicGain+F.FurtherGain*(F.OptimalTools-F.BasicTools))*perField/F.OptimalTools
+            : F.BaseYieldPerSeed + F.BasicGain*Math.Min(1,perField/F.BasicTools)
+                + F.FurtherGain*Math.Max(0,perField-F.BasicTools);
+        decimal gross=0, harvestedSeed=0;
         for(int i=0;i<a.Fields.Length;i++)
         {
             var h=a.Fields[i];
             var labor=Math.Min(1,h.People/(decimal)F.FullCrew);
-            gross+=h.Sown*yield*h.Water*h.Efficiency*labor;
+            var part=h.Sown*yield*h.Water*h.Efficiency*labor;
+            gross+=part;
+            harvestedSeed+=h.Sown;
+            if(watch?.Site==site.Id && (watch.Field==null || watch.Field==h.Id))
+            {
+                spentSeed+=h.Sown;
+                if(watch.Field!=null)
+                {
+                    fieldGross=part;
+                    wearShare=h.Sown>0 ? 1m/active : 0;
+                }
+            }
             a.Fields[i]=h with { Sown=0 };
         }
+        if(watch?.Site==site.Id && gross>0) harvestShare=fieldGross/gross;
         gross=Round(gross);
         Note("harvest",site.Id,gross);
         decimal net=gross;
+        decimal taxable=F.RentBasis==RentBasis.AfterSeed ? Math.Max(0,gross-harvestedSeed) : gross;
         // Shares are already normalized by the supplying layer. Neutral territory stays untaxed.
         if(site.Influence is not null)
             foreach(var (owner,share) in site.Influence.OrderBy(e=>e.Key,StringComparer.Ordinal))
             {
-                var rent=Math.Min(net,Round(gross*F.RentCap*share));
+                var rent=Math.Min(net,Round(taxable*F.RentCap*share));
                 if(rent<=0)continue;
                 var store=accounts[owner].Stock;
                 store[R.Food]=store.GetValueOrDefault(R.Food)+rent;
@@ -138,6 +164,7 @@ internal sealed partial class Step
             if(a.Fields[i].Sown>0)continue;
             var qty=Math.Clamp(Round(fund/count),F.SeedMin,Math.Min(F.SeedMax,fund-(count-1)*F.SeedMin));
             a.Fields[i]=a.Fields[i] with {Sown=qty};
+            if(watch?.Field==a.Fields[i].Id) fieldSown=qty;
             fund-=qty;
             total+=qty;
             count--;

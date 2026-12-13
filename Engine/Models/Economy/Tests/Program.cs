@@ -272,4 +272,169 @@ Test("Invalid workshop durations and conflicting crop dates are rejected",()=>{
         new(7,[1,1],[2,6]),new(7,[1,2],[3,7]),new(7,[1],[2,6])})
         Reject(()=>new EconomySession(LocalCrops(bad)));
 });
+
+StudyRequest Example()=>new(Preset("holdings"),"brook","В-1",Days:7);
+Test("Isolated household uses a finite store, the village calendar and actual rent",()=>{
+    var q=Example();
+    var study=ObjectStudy.Run(q);
+    Equal(study.InitialFood,28);Equal(study.InitialTools,1);
+    Equal(study.Fields,1);
+    var last=study.Points.Last();
+    Equal(last.Sample.Food,35);Equal(last.Sample.Fund,16);
+    Equal(last.Sample.SeedUsed,16);
+    Equal(last.Sample.Events.Single(e=>e.Kind=="harvest").Amount,68);
+    Equal(last.Sample.Events.Single(e=>e.Kind=="rent").Amount,17);
+    Equal(last.LastPeriod!.Value,7);Equal(last.Shortage,0);
+    Check(study.Points[^2].LastPeriod==null);
+    var zero=ObjectStudy.Run(q with {Tools=0}).Points.Last();
+    Equal(zero.Balance,0);Equal(zero.Sample.Food,28);
+    var dry=ObjectStudy.Run(q with {Food=0}).Points.Last();
+    Equal(dry.Shortage,28);Equal(dry.Balance,7);
+    Check(dry.LastPeriodShortage==28);
+    Equal(q.Setup.Scenario.Sites[0].Fields.Length,4);
+    Equal(q.Setup.Scenario.Sites[0].Stock["food"],112);
+});
+Test("Observation never alters a graph, including shared feeding and all contracts",()=>{
+    var q=Example() with {Linked=true};
+    var plain=new EconomySession(q.Setup);
+    var watched=new EconomySession(q.Setup,new Watch(q.Site,q.Field));
+    At(plain,192);At(watched,192);
+    Check(JsonSerializer.Serialize(plain.Clock.Capture())==JsonSerializer.Serialize(watched.Clock.Capture()));
+    var during=ObjectStudy.Run(q);
+    Equal(during.InitialFood,112);
+    Equal(during.Fields,4);
+    var fromWorld=Ledger(At(new(q.Setup),168),"brook");
+    Equal(during.Points[^1].Sample.Food,fromWorld.Stock["food"]);
+    Equal(during.Points[^1].Sample.Tools,fromWorld.Stock["tools"]);
+    var entered=during.Points.SelectMany(p=>p.Sample.Events).ToArray();
+    Check(entered.All(e=>e.Kind is not ("delivery" or "dispatch" or "slaughter")));
+    Equal(entered.Where(e=>e.Kind=="eat").Sum(e=>e.Amount),28);
+});
+Test("Household attributions sum to the village, including sowing, wear, cattle and scarce rations",()=>{
+    var q=Example() with {Days=15,Linked=true};
+    var village=q.Setup.Scenario.Sites.Single(s=>s.Id==q.Site);
+    village.Stock["food"]=7;
+    var shared=ObjectStudy.Run(q with {Field=null});
+    var families=village.Fields.Select(h=>ObjectStudy.Run(q with {Field=h.Id})).ToArray();
+    foreach(string kind in new[]{"eat","deficit","livestock","slaughter","sow","rent","harvest","wear"})
+    {
+        decimal Flow(StudyResult s)=>s.Points.SelectMany(p=>p.Sample.Events).Where(e=>e.Kind==kind).Sum(e=>e.Amount);
+        Equal(families.Sum(Flow),Flow(shared));
+    }
+    Equal(families.Sum(s=>s.Points[^1].Balance),shared.Points[^1].Balance);
+    Check(shared.Points[^1].Shortage>0);
+});
+Test("Village rent reaches only actual claimants and the isolated estate gets no hidden income",()=>{
+    var q=Example() with {Site="hall",Field=null};
+    var isolated=ObjectStudy.Run(q);
+    Equal(isolated.Points[^1].Balance,-84);
+    Equal(isolated.Points[^1].Sample.Food,0);
+    var rents=ObjectStudy.Run(q with {RentSources=true});
+    var income=rents.Points.SelectMany(p=>p.Sample.Events).Where(e=>e.Kind=="rent").Sum(e=>e.Amount);
+    Check(income>0);Equal(income,rents.Points[^1].Sample.Food);
+    decimal paid=0;
+    foreach(var v in q.Setup.Scenario.Sites.Where(s=>s.Fields.Length>0))
+        paid+=ObjectStudy.Run(q with {Site=v.Id}).Points.SelectMany(p=>p.Sample.Events)
+            .Where(e=>e.Kind=="rent"&&e.Other==q.Site).Sum(e=>e.Amount);
+    Equal(income,paid);
+    Check(!rents.Points.SelectMany(p=>p.Sample.Events).Any(e=>e.Kind=="dispatch"));
+});
+Test("Emergency slaughter and spare starting food cannot fake sustainable production",()=>{
+    var q=Example() with {Field="В-3",Food=0,Days=1};
+    var p=ObjectStudy.Run(q).Points.Last();
+    Equal(p.Sample.Cattle,0);Equal(p.Shortage,0);Equal(p.Sample.Food,5.5m);Equal(p.Balance,-4.5m);
+    var free=ObjectStudy.Run(q with {Food=100}).Points.Last();
+    Equal(free.Sample.Cattle,1);Equal(free.Balance,p.Balance);
+});
+Test("Study honors a different local calendar and keeps readings beyond the world journal limit",()=>{
+    var q=Example() with {Days=365,Linked=true};
+    var sites=q.Setup.Scenario.Sites;
+    sites[0]=sites[0] with {Calendar=new(10,[1],[10])};
+    var result=ObjectStudy.Run(q);
+    Equal(result.PeriodDays,10);
+    Equal(result.Points.SelectMany(p=>p.Sample.Events).Count(e=>e.Kind=="harvest"),36);
+    Equal(result.Points.SelectMany(p=>p.Sample.Events).Count(e=>e.Kind=="eat"),365);
+    Equal(result.Points.Length,1461);
+    Equal(result.Points.Last().Balance,result.Points.Select(p=>p.Sample).Sum(p=>
+        p.Events.Sum(e=>e.Kind switch {"harvest"=>e.Amount,"rent" or "eat" or "deficit"=>-e.Amount,_=>0})-p.SeedUsed));
+});
+Test("Bad observation targets and invalid boundary stocks are rejected",()=>{
+    var q=Example();
+    Reject(()=>ObjectStudy.Run(q with {Field="unknown"}));
+    Reject(()=>ObjectStudy.Run(q with {Site="none"}));
+    Reject(()=>ObjectStudy.Run(q with {Tools=-1}));
+    Reject(()=>ObjectStudy.Run(q with {Days=0}));
+    Reject(()=>ObjectStudy.Run(q with {Site="hall"}));
+});
+ModelProfile StandardModel()=>ModelLibrary.Standard(Read<Catalog>("catalog"),Read<StudyDefaults>("standard"));
+Test("A model file contains no map, saves all switches and reconstructs every object class",()=>{
+    var p=StandardModel();
+    string text=JsonSerializer.Serialize(p,StateJson.Options);
+    Check(!text.Contains("\"sites\"")&&!text.Contains("\"scenario\"")&&!text.Contains("\"roads\""));
+    var file=JsonSerializer.Deserialize<ModelProfile>(text,StateJson.Options)!;
+    foreach(string type in new[]{"household","village","manor"})
+    foreach(bool linked in new[]{false,true})
+    {
+        var result=ModelLibrary.Study(file with {Trial=file.Trial with {Level=type,Linked=linked}});
+        Check(result.Points.Length==113);
+        if(type=="household"&&!linked)Equal(result.Points[^1].LastPeriod!.Value,5.103m);
+    }
+    Reject(()=>ModelLibrary.Study(file with {Version=2}));
+});
+Test("The selected yield curve, rent base and slaughter policy act in the core",()=>{
+    var p=StandardModel();
+    var c=p.Catalog;
+    var r=c.Rules;
+    var trial=p.Trial with {Days=7};
+    ModelProfile Edit(FarmRules f)=>p with {Catalog=c with {Rules=r with {Farm=f}},Trial=trial};
+    var after=Edit(r.Farm with {RentBasis=RentBasis.AfterSeed});
+    Equal(ModelLibrary.Study(after).Points[^1].Balance,11);
+    var linear=Edit(r.Farm with {ToolCurve=ToolCurve.Linear});
+    Equal(ModelLibrary.Study(linear).Points[^1].Balance,2.2m);
+    var hungry=Example() with {Field="В-3",Food=0,Days=1};
+    var blocked=ModelLibrary.Apply(new(hungry.Setup,Edit(r.Farm with {AllowSlaughter=false})));
+    var day=ObjectStudy.Run(hungry with {Setup=blocked}).Points.Last();
+    Equal(day.Sample.Cattle,1);Equal(day.Shortage,4.5m);
+});
+Test("Applying model rules to an unrelated graph preserves its identities and test-independent resources",()=>{
+    var g=Preset();
+    string baseline=JsonSerializer.Serialize(g);
+    var p=StandardModel();
+    var d=p.Catalog.Templates!;
+    var rules=p.Catalog.Rules with {DefaultCalendar=new(12,[1],[12]),RationPerDay=2};
+    var edited=p with {
+        Catalog=p.Catalog with {Rules=rules,Templates=d with {Household=d.Household with {People=5}}},
+        Trial=p.Trial with {Food=9999,Influence=.3m}
+    };
+    var updated=ModelLibrary.Apply(new(g,edited));
+    Check(JsonSerializer.Serialize(updated.Scenario)==JsonSerializer.Serialize(g.Scenario));
+    var s=new EconomySession(updated);
+    Equal(East(s).Dates!.NextHarvest,288);
+    Equal(East(s).DayNeed,64);
+    var applied=ModelLibrary.Apply(new(g,edited,true,true));
+    var village=applied.Scenario.Sites.Single(n=>n.Id=="east");
+    var orig=g.Scenario.Sites.Single(n=>n.Id=="east");
+    Equal(village.Stock["food"],orig.Stock["food"]);
+    Equal(village.Influence!["court"],1);
+    Check(village.Fields.All(h=>h.People==5)&&village.Fields.Select(h=>h.Id).SequenceEqual(orig.Fields.Select(h=>h.Id)));
+    var town=g.Scenario.Sites.Single(s=>s.Id=="town");
+    Check(applied.Scenario.Sites.Single(s=>s.Id=="town")==town);
+    var spawned=ModelLibrary.Instantiate(new(applied,orig with {Id="new",Influence=null}));
+    Equal(spawned.Fields.Length,10);Equal(spawned.Fields.Sum(h=>h.People),50);
+    Equal(spawned.Stock["food"],280);
+    Check(JsonSerializer.Serialize(g)==baseline);
+    var restored=EconomySession.Load(s.Clock.Capture());
+    Equal(East(restored).Dates!.NextHarvest,288);
+    Equal(At(restored,24).Setup.Catalog.Templates!.Household.People,5);
+});
+Test("Custom schedules override the shared calendar unless the user opts into replacement",()=>{
+    var g=LocalCrops(new(8,[1],[8]));
+    var model=StandardModel();
+    var a=ModelLibrary.Apply(new(g,model));
+    var b=ModelLibrary.Apply(new(g,model,RemoveLocalCalendars:true));
+    Equal(East(new(a)).Dates!.NextHarvest,192);
+    Equal(East(new(b)).Dates!.NextHarvest,168);
+    var broken=model with {Catalog=model.Catalog with {Rules=model.Catalog.Rules with {Tools="wrong"}}};
+    Reject(()=>ModelLibrary.Apply(new(g,broken)));
+});
 Console.WriteLine($"Passed {count} checks");

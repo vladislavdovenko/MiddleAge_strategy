@@ -32,3 +32,11 @@ jobs:
           python -m pip install --disable-pip-version-check playwright==1.52.0
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python Engine/Models/Economy/Tests/browser_smoke.py package/EconomyLab/Economy.Lab.exe
+      - name: Inspect the example study screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EconomyLab-example-screens
+          path: observations/*.png
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,36 @@
+{
+  "name": "Надріччя",
+  "autoTrade": true,
+  "sites": [
+    {
+      "id":"brook", "type":"village", "name":"Вербове", "x":220, "y":185,
+      "population":0, "coins":4, "wagons":1, "reserveDays":7,
+      "stock":{"food":112,"tools":4}, "influence":{"hall":1},
+      "fields":[
+        {"id":"В-1","people":4,"sown":16},
+        {"id":"В-2","people":4,"sown":16,"water":0.85},
+        {"id":"В-3","people":5,"sown":16,"cattle":1},
+        {"id":"В-4","people":3,"sown":14}
+      ]
+    },
+    {
+      "id":"wood", "type":"village", "name":"Лісове", "x":220, "y":395,
+      "population":0, "coins":4, "wagons":1, "reserveDays":7,
+      "stock":{"food":98,"tools":5}, "influence":{"hall":0.7},
+      "fields":[
+        {"id":"Л-1","people":5,"sown":16},
+        {"id":"Л-2","people":4,"sown":16},
+        {"id":"Л-3","people":5,"sown":16,"cattle":1}
+      ],
+      "recipe":"smith", "workers":1
+    },
+    {
+      "id":"hall", "type":"estate", "name":"Старий двір", "x":660, "y":290,
+      "population":12, "coins":56, "wagons":2, "reserveDays":7, "fields":[],
+      "stock":{"food":84,"tools":1}, "recipe":"smith", "workers":5
+    }
+  ],
+  "ownership":[{"subject":"brook","lord":"hall"},{"subject":"wood","lord":"hall"}],
+  "trade":[{"a":"brook","b":"hall"},{"a":"wood","b":"hall"},{"a":"wood","b":"brook"}],
+  "roads":[{"a":"brook","b":"hall","km":20},{"a":"wood","b":"hall","km":30},{"a":"brook","b":"wood","km":18}]
+}

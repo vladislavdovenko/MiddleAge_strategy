@@ -14,6 +14,8 @@ var portIndex = Array.IndexOf(args, "--port");
 int port = portIndex < 0 ? 0 : int.Parse(args[portIndex+1]);
 builder.WebHost.ConfigureKestrel(o => o.Listen(IPAddress.Loopback,port));
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 var app = builder.Build();
 app.Use(async (ctx,next) =>
 {
@@ -30,6 +32,14 @@ app.Use(async (ctx,next) =>
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.MapGet("/api/model", () => Handle(() => ModelLibrary.Standard(
+    Read<Catalog>(Path.Combine(root,"Data","catalog.json")),
+    Read<StudyDefaults>(Path.Combine(root,"Studies","standard.json")))));
+app.MapPost("/api/model/study", (ModelProfile model) => Handle(() => ModelLibrary.Study(model)));
+app.MapPost("/api/model/example", (ModelProfile model) => Handle(() => ModelLibrary.Example(model)));
+app.MapPost("/api/model/apply", (ApplyModel command) => Handle(() => ModelLibrary.Apply(command)));
+app.MapPost("/api/model/site", (NewSite command) => Handle(() => ModelLibrary.Instantiate(command)));
+app.MapPost("/api/study", (StudyRequest request) => Handle(() => ObjectStudy.Run(request)));
 app.MapGet("/api/presets", () => Handle(() =>
 {
     var catalog = Read<Catalog>(Path.Combine(root,"Data","catalog.json"));
@@ -52,11 +62,12 @@ app.MapPost("/api/run", (LabRequest request) => Handle(() =>
 
 await app.StartAsync();
 var url = app.Urls.Single();
-Console.WriteLine($"Economy Lab   {url}");
+var entryUrl=url+"/objects.html";
+Console.WriteLine($"Economy Lab   {entryUrl}");
 if(!args.Contains("--no-browser"))
 {
-    try { Process.Start(new ProcessStartInfo(url){UseShellExecute=true}); }
-    catch(Exception) { Console.WriteLine($"Відкрийте у браузері {url}"); }
+    try { Process.Start(new ProcessStartInfo(entryUrl){UseShellExecute=true}); }
+    catch(Exception) { Console.WriteLine($"Відкрийте у браузері {entryUrl}"); }
 }
 await app.WaitForShutdownAsync();
 

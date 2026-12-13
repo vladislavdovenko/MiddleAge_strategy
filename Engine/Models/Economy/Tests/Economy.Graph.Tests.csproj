@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="../Composition/Economy.Composition.csproj"/>
     <None Include="../Data/Graph/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../Data/Studies/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Update="Fixtures/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="../../../../Content/Campaigns/EconomyGraph/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

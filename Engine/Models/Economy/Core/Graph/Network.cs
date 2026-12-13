@@ -24,7 +24,7 @@ internal sealed class Network
         Nodes = Sites.ToDictionary(n => n.Id);
         Types = setup.Catalog.Types.ToDictionary(t => t.Id);
         Recipes = setup.Catalog.Recipes.ToDictionary(r => r.Id);
-        var standard = new CropSchedule(new(Rules.CycleDays, [1], [Rules.CycleDays]));
+        var standard = new CropSchedule(Rules.DefaultCalendar ?? new(Rules.CycleDays, [1], [Rules.CycleDays]));
         Crops = Sites.Where(n => n.Fields.Length > 0).ToDictionary(n => n.Id,
             n => n.Calendar is { } calendar ? new CropSchedule(calendar) : standard);
         Roads = routes(setup);
