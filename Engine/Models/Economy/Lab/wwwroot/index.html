@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economy Lab · Господарство і торгівля</title>
+<link rel="stylesheet" href="lab.css">
+<script src="lab.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="cluster">
+    <svg viewBox="0 0 40 44" width="36" aria-hidden="true"><path fill="#e4c180" d="M3 2h34v21q0 12-17 19Q3 35 3 23z"/><g fill="none" stroke="#173d35" stroke-width="2.5"><path d="M20 9v24M11 12l9 8 9-8M11 20l9 8 9-8"/></g></svg>
+    <h1>Economy Lab</h1><span class="ver">0.1</span>
+    <select id="preset" aria-label="Початковий світ"></select>
+  </div>
+  <div class="cluster"><button id="new">Новий</button><button id="open">Відкрити</button><input type="file" id="file" accept=".json" hidden><button id="save">Зберегти</button><button id="defs">Типи й правила</button></div>
+</header>
+<div class="toolbar">
+  <div class="cluster"><strong id="clock">Початковий стан</strong><span id="worldName"></span></div>
+  <div class="cluster"><label><input id="auto" type="checkbox"> Торгівля</label>
+    <button id="step">+6 год</button><button id="day">+1 день</button><button id="cycle">+7 днів</button>
+    <button class="accent" id="play">▷ Пуск</button><button id="back">До початку</button>
+  </div>
+</div>
+<p id="message" role="status"></p>
+<main>
+  <aside class="left">
+    <h2>Об’єкти</h2>
+    <select id="kind" aria-label="Тип нового об’єкта"></select>
+    <button class="accent" id="add">＋ Створити об’єкт</button>
+    <div id="outline"></div>
+    <div class="small">Перетягуйте об’єкти на схемі. У кожного графа окремий набір зв’язків.</div>
+  </aside>
+  <div class="canvas">
+    <div class="split">
+      <nav id="layers" aria-label="Графи">
+        <button data-layer="ownership">Власність</button>
+        <button data-layer="trade">Торгівля</button>
+        <button data-layer="roads">Шляхи</button>
+      </nav>
+      <div class="cluster"><button id="link">＋ Зв’язок</button><button id="delink" title="Видалити вибране ребро" hidden>Видалити</button></div>
+    </div>
+    <div id="stage"><svg id="graph" viewBox="0 0 1000 570" aria-label="Схема економічних зв’язків"></svg><div id="empty" hidden>Створіть перший об’єкт ліворуч</div></div>
+    <div class="statusline"><span id="legend"></span><div class="cluster"><button id="minus" title="Віддалити">−</button><button id="fit">Вмістити</button><button id="plus" title="Наблизити">＋</button></div></div>
+  </div>
+  <aside class="right"><div id="inspect"></div></aside>
+</main>
+<section class="bottom">
+  <div class="split"><nav id="tabs"><button data-pane="balance">Запаси</button><button data-pane="market">Заявки</button><button data-pane="ships">Каравани</button><button data-pane="events">Журнал</button></nav><span id="totals"></span></div>
+  <div class="scroll" id="ledger"></div>
+</section>
+<dialog id="modal"><div class="split"><h2 id="modalTitle"></h2><button id="close">Закрити</button></div><div id="body"></div><p id="dialogError" role="alert"></p><button id="apply" class="accent">Застосувати</button></dialog>
+</body></html>

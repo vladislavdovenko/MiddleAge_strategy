@@ -1,0 +1,29 @@
+{
+  "rules": {
+    "food": "food", "tools": "tools", "stepHours": 6, "cycleDays": 7,
+    "rationPerDay": 1, "speedKmH": 4, "load": 350,
+    "farm": {
+      "fullCrew": 4, "minPeople": 2, "maxPeople": 6,
+      "seedMin": 4, "seedMax": 16,
+      "baseYieldPerSeed": 3.6666666666666666666666666667,
+      "basicTools": 1, "optimalTools": 5,
+      "basicGain": 0.5833333333333333333333333333,
+      "furtherGain": 0.0833333333333333333333333333,
+      "wearPerCycle": 0.1, "rentCap": 0.25,
+      "milkPerDay": 0.5, "meatPerHead": 10
+    }
+  },
+  "goods": [
+    {"id":"food","name":"Продовольство","price":1},
+    {"id":"tools","name":"Реманент","price":14}
+  ],
+  "types": [
+    {"id":"village","name":"Село","level":1,"partners":[1,2],"households":true,"collectsRent":false,"represents":false,"recipes":["smith"]},
+    {"id":"estate","name":"Маєток","level":2,"partners":[1,2,3],"households":false,"collectsRent":true,"represents":true,"recipes":["smith"]},
+    {"id":"town","name":"Місто","level":3,"partners":[2,3],"households":false,"collectsRent":false,"represents":false,"recipes":["guild"]}
+  ],
+  "recipes": [
+    {"id":"guild","name":"Міська майстерня","inputs":{},"outputs":{"tools":0.1428571428571428571428571429}},
+    {"id":"smith","name":"Кузня","inputs":{},"outputs":{"tools":0.05}}
+  ]
+}

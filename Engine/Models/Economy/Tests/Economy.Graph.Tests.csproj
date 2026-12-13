@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Composition/Economy.Composition.csproj"/>
+    <None Include="../Data/Graph/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="../../../../Content/Campaigns/EconomyGraph/*.json" Link="Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

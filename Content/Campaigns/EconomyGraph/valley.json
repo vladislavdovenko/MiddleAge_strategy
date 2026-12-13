@@ -1,0 +1,159 @@
+{
+  "name": "Долина · контрактна торгівля",
+  "sites": [
+    {
+      "id": "east",
+      "name": "Розтоки",
+      "x": 220,
+      "y": 140,
+      "type": "village",
+      "population": 0,
+      "fields": [
+        {"id":"east1","people":4,"sown":16},
+        {"id":"east2","people":4,"sown":16},
+        {"id":"east3","people":4,"sown":16},
+        {"id":"east4","people":4,"sown":16},
+        {"id":"east5","people":4,"sown":16},
+        {"id":"east6","people":4,"sown":16},
+        {"id":"east7","people":4,"sown":16},
+        {"id":"east8","people":4,"sown":16}
+      ],
+      "coins": 0,
+      "stock": {
+        "food": 364,
+        "tools": 8
+      },
+      "wagons": 1,
+      "reserveDays": 7,
+      "influence": {
+        "court": 1
+      }
+    },
+    {
+      "id": "west",
+      "name": "Ясени",
+      "x": 175,
+      "y": 424,
+      "type": "village",
+      "population": 0,
+      "fields": [
+        {
+          "id": "west1",
+          "people": 5,
+          "sown": 16,
+          "cattle": 1
+        },
+        {"id":"west2","people":4,"sown":16},
+        {"id":"west3","people":4,"sown":16},
+        {"id":"west4","people":4,"sown":16},
+        {"id":"west5","people":4,"sown":16},
+        {"id":"west6","people":4,"sown":16}
+      ],
+      "coins": 0,
+      "stock": {
+        "food": 168,
+        "tools": 6
+      },
+      "wagons": 1,
+      "reserveDays": 7,
+      "influence": {
+        "court": 1
+      }
+    },
+    {
+      "id": "court",
+      "name": "Кам’яний двір",
+      "x": 510,
+      "y": 287,
+      "type": "estate",
+      "population": 12,
+      "fields": [],
+      "coins": 84,
+      "stock": {
+        "food": 114,
+        "tools": 0
+      },
+      "wagons": 2,
+      "reserveDays": 7,
+      "workers": 0,
+      "recipe": null
+    },
+    {
+      "id": "town",
+      "name": "Рудне",
+      "x": 812,
+      "y": 200,
+      "type": "town",
+      "population": 48,
+      "fields": [],
+      "coins": 336,
+      "stock": {
+        "food": 80,
+        "tools": 16
+      },
+      "wagons": 2,
+      "reserveDays": 7,
+      "workers": 24,
+      "recipe": "guild"
+    }
+  ],
+  "ownership": [
+    {
+      "subject": "east",
+      "lord": "court"
+    },
+    {
+      "subject": "west",
+      "lord": "court"
+    }
+  ],
+  "trade": [
+    {
+      "a": "east",
+      "b": "court"
+    },
+    {
+      "a": "west",
+      "b": "court"
+    },
+    {
+      "a": "court",
+      "b": "town"
+    },
+    {
+      "a": "east",
+      "b": "west"
+    }
+  ],
+  "roads": [
+    {
+      "a": "east",
+      "b": "court",
+      "km": 16,
+      "difficulty": 1,
+      "open": true
+    },
+    {
+      "a": "west",
+      "b": "court",
+      "km": 20,
+      "difficulty": 1.3,
+      "open": true
+    },
+    {
+      "a": "court",
+      "b": "town",
+      "km": 32,
+      "difficulty": 1,
+      "open": true
+    },
+    {
+      "a": "east",
+      "b": "west",
+      "km": 40,
+      "difficulty": 1,
+      "open": true
+    }
+  ],
+  "autoTrade": true
+}

@@ -1,0 +1,421 @@
+{
+  "name": "Еталон · 200 господарств",
+  "sites": [
+    {
+      "id": "a",
+      "name": "Дубове",
+      "x": 150,
+      "y": 100,
+      "type": "village",
+      "population": 0,
+      "fields": [
+        {"id":"a1","people":4,"sown":16},
+        {"id":"a2","people":4,"sown":16},
+        {"id":"a3","people":4,"sown":16},
+        {"id":"a4","people":4,"sown":16},
+        {"id":"a5","people":4,"sown":16},
+        {"id":"a6","people":4,"sown":16},
+        {"id":"a7","people":4,"sown":16},
+        {"id":"a8","people":4,"sown":16},
+        {"id":"a9","people":4,"sown":16},
+        {"id":"a10","people":4,"sown":16},
+        {"id":"a11","people":4,"sown":16},
+        {"id":"a12","people":4,"sown":16},
+        {"id":"a13","people":4,"sown":16},
+        {"id":"a14","people":4,"sown":16},
+        {"id":"a15","people":4,"sown":16},
+        {"id":"a16","people":4,"sown":16},
+        {"id":"a17","people":4,"sown":16},
+        {"id":"a18","people":4,"sown":16},
+        {"id":"a19","people":4,"sown":16},
+        {"id":"a20","people":4,"sown":16},
+        {"id":"a21","people":4,"sown":16},
+        {"id":"a22","people":4,"sown":16},
+        {"id":"a23","people":4,"sown":16},
+        {"id":"a24","people":4,"sown":16},
+        {"id":"a25","people":4,"sown":16},
+        {"id":"a26","people":4,"sown":16},
+        {"id":"a27","people":4,"sown":16},
+        {"id":"a28","people":4,"sown":16},
+        {"id":"a29","people":4,"sown":16},
+        {"id":"a30","people":4,"sown":16},
+        {"id":"a31","people":4,"sown":16},
+        {"id":"a32","people":4,"sown":16},
+        {"id":"a33","people":4,"sown":16},
+        {"id":"a34","people":4,"sown":16},
+        {"id":"a35","people":4,"sown":16},
+        {"id":"a36","people":4,"sown":16},
+        {"id":"a37","people":4,"sown":16},
+        {"id":"a38","people":4,"sown":16},
+        {"id":"a39","people":4,"sown":16},
+        {"id":"a40","people":4,"sown":16},
+        {"id":"a41","people":4,"sown":16},
+        {"id":"a42","people":4,"sown":16},
+        {"id":"a43","people":4,"sown":16},
+        {"id":"a44","people":4,"sown":16},
+        {"id":"a45","people":4,"sown":16},
+        {"id":"a46","people":4,"sown":16},
+        {"id":"a47","people":4,"sown":16},
+        {"id":"a48","people":4,"sown":16},
+        {"id":"a49","people":4,"sown":16},
+        {"id":"a50","people":4,"sown":16}
+      ],
+      "coins": 0,
+      "stock": {
+        "food": 1400,
+        "tools": 50
+      },
+      "wagons": 1,
+      "reserveDays": 7,
+      "influence": {
+        "court": 1
+      }
+    },
+    {
+      "id": "b",
+      "name": "Вільшанка",
+      "x": 120,
+      "y": 320,
+      "type": "village",
+      "population": 0,
+      "fields": [
+        {"id":"b1","people":4,"sown":16},
+        {"id":"b2","people":4,"sown":16},
+        {"id":"b3","people":4,"sown":16},
+        {"id":"b4","people":4,"sown":16},
+        {"id":"b5","people":4,"sown":16},
+        {"id":"b6","people":4,"sown":16},
+        {"id":"b7","people":4,"sown":16},
+        {"id":"b8","people":4,"sown":16},
+        {"id":"b9","people":4,"sown":16},
+        {"id":"b10","people":4,"sown":16},
+        {"id":"b11","people":4,"sown":16},
+        {"id":"b12","people":4,"sown":16},
+        {"id":"b13","people":4,"sown":16},
+        {"id":"b14","people":4,"sown":16},
+        {"id":"b15","people":4,"sown":16},
+        {"id":"b16","people":4,"sown":16},
+        {"id":"b17","people":4,"sown":16},
+        {"id":"b18","people":4,"sown":16},
+        {"id":"b19","people":4,"sown":16},
+        {"id":"b20","people":4,"sown":16},
+        {"id":"b21","people":4,"sown":16},
+        {"id":"b22","people":4,"sown":16},
+        {"id":"b23","people":4,"sown":16},
+        {"id":"b24","people":4,"sown":16},
+        {"id":"b25","people":4,"sown":16},
+        {"id":"b26","people":4,"sown":16},
+        {"id":"b27","people":4,"sown":16},
+        {"id":"b28","people":4,"sown":16},
+        {"id":"b29","people":4,"sown":16},
+        {"id":"b30","people":4,"sown":16},
+        {"id":"b31","people":4,"sown":16},
+        {"id":"b32","people":4,"sown":16},
+        {"id":"b33","people":4,"sown":16},
+        {"id":"b34","people":4,"sown":16},
+        {"id":"b35","people":4,"sown":16},
+        {"id":"b36","people":4,"sown":16},
+        {"id":"b37","people":4,"sown":16},
+        {"id":"b38","people":4,"sown":16},
+        {"id":"b39","people":4,"sown":16},
+        {"id":"b40","people":4,"sown":16},
+        {"id":"b41","people":4,"sown":16},
+        {"id":"b42","people":4,"sown":16},
+        {"id":"b43","people":4,"sown":16},
+        {"id":"b44","people":4,"sown":16},
+        {"id":"b45","people":4,"sown":16},
+        {"id":"b46","people":4,"sown":16},
+        {"id":"b47","people":4,"sown":16},
+        {"id":"b48","people":4,"sown":16},
+        {"id":"b49","people":4,"sown":16},
+        {"id":"b50","people":4,"sown":16}
+      ],
+      "coins": 0,
+      "stock": {
+        "food": 1400,
+        "tools": 50
+      },
+      "wagons": 1,
+      "reserveDays": 7,
+      "influence": {
+        "court": 1
+      }
+    },
+    {
+      "id": "c",
+      "name": "Луги",
+      "x": 450,
+      "y": 485,
+      "type": "village",
+      "population": 0,
+      "fields": [
+        {"id":"c1","people":4,"sown":16},
+        {"id":"c2","people":4,"sown":16},
+        {"id":"c3","people":4,"sown":16},
+        {"id":"c4","people":4,"sown":16},
+        {"id":"c5","people":4,"sown":16},
+        {"id":"c6","people":4,"sown":16},
+        {"id":"c7","people":4,"sown":16},
+        {"id":"c8","people":4,"sown":16},
+        {"id":"c9","people":4,"sown":16},
+        {"id":"c10","people":4,"sown":16},
+        {"id":"c11","people":4,"sown":16},
+        {"id":"c12","people":4,"sown":16},
+        {"id":"c13","people":4,"sown":16},
+        {"id":"c14","people":4,"sown":16},
+        {"id":"c15","people":4,"sown":16},
+        {"id":"c16","people":4,"sown":16},
+        {"id":"c17","people":4,"sown":16},
+        {"id":"c18","people":4,"sown":16},
+        {"id":"c19","people":4,"sown":16},
+        {"id":"c20","people":4,"sown":16},
+        {"id":"c21","people":4,"sown":16},
+        {"id":"c22","people":4,"sown":16},
+        {"id":"c23","people":4,"sown":16},
+        {"id":"c24","people":4,"sown":16},
+        {"id":"c25","people":4,"sown":16},
+        {"id":"c26","people":4,"sown":16},
+        {"id":"c27","people":4,"sown":16},
+        {"id":"c28","people":4,"sown":16},
+        {"id":"c29","people":4,"sown":16},
+        {"id":"c30","people":4,"sown":16},
+        {"id":"c31","people":4,"sown":16},
+        {"id":"c32","people":4,"sown":16},
+        {"id":"c33","people":4,"sown":16},
+        {"id":"c34","people":4,"sown":16},
+        {"id":"c35","people":4,"sown":16},
+        {"id":"c36","people":4,"sown":16},
+        {"id":"c37","people":4,"sown":16},
+        {"id":"c38","people":4,"sown":16},
+        {"id":"c39","people":4,"sown":16},
+        {"id":"c40","people":4,"sown":16},
+        {"id":"c41","people":4,"sown":16},
+        {"id":"c42","people":4,"sown":16},
+        {"id":"c43","people":4,"sown":16},
+        {"id":"c44","people":4,"sown":16},
+        {"id":"c45","people":4,"sown":16},
+        {"id":"c46","people":4,"sown":16},
+        {"id":"c47","people":4,"sown":16},
+        {"id":"c48","people":4,"sown":16},
+        {"id":"c49","people":4,"sown":16},
+        {"id":"c50","people":4,"sown":16}
+      ],
+      "coins": 0,
+      "stock": {
+        "food": 1400,
+        "tools": 50
+      },
+      "wagons": 1,
+      "reserveDays": 7,
+      "influence": {
+        "court": 1
+      }
+    },
+    {
+      "id": "d",
+      "name": "Березівка",
+      "x": 710,
+      "y": 450,
+      "type": "village",
+      "population": 0,
+      "fields": [
+        {"id":"d1","people":4,"sown":16},
+        {"id":"d2","people":4,"sown":16},
+        {"id":"d3","people":4,"sown":16},
+        {"id":"d4","people":4,"sown":16},
+        {"id":"d5","people":4,"sown":16},
+        {"id":"d6","people":4,"sown":16},
+        {"id":"d7","people":4,"sown":16},
+        {"id":"d8","people":4,"sown":16},
+        {"id":"d9","people":4,"sown":16},
+        {"id":"d10","people":4,"sown":16},
+        {"id":"d11","people":4,"sown":16},
+        {"id":"d12","people":4,"sown":16},
+        {"id":"d13","people":4,"sown":16},
+        {"id":"d14","people":4,"sown":16},
+        {"id":"d15","people":4,"sown":16},
+        {"id":"d16","people":4,"sown":16},
+        {"id":"d17","people":4,"sown":16},
+        {"id":"d18","people":4,"sown":16},
+        {"id":"d19","people":4,"sown":16},
+        {"id":"d20","people":4,"sown":16},
+        {"id":"d21","people":4,"sown":16},
+        {"id":"d22","people":4,"sown":16},
+        {"id":"d23","people":4,"sown":16},
+        {"id":"d24","people":4,"sown":16},
+        {"id":"d25","people":4,"sown":16},
+        {"id":"d26","people":4,"sown":16},
+        {"id":"d27","people":4,"sown":16},
+        {"id":"d28","people":4,"sown":16},
+        {"id":"d29","people":4,"sown":16},
+        {"id":"d30","people":4,"sown":16},
+        {"id":"d31","people":4,"sown":16},
+        {"id":"d32","people":4,"sown":16},
+        {"id":"d33","people":4,"sown":16},
+        {"id":"d34","people":4,"sown":16},
+        {"id":"d35","people":4,"sown":16},
+        {"id":"d36","people":4,"sown":16},
+        {"id":"d37","people":4,"sown":16},
+        {"id":"d38","people":4,"sown":16},
+        {"id":"d39","people":4,"sown":16},
+        {"id":"d40","people":4,"sown":16},
+        {"id":"d41","people":4,"sown":16},
+        {"id":"d42","people":4,"sown":16},
+        {"id":"d43","people":4,"sown":16},
+        {"id":"d44","people":4,"sown":16},
+        {"id":"d45","people":4,"sown":16},
+        {"id":"d46","people":4,"sown":16},
+        {"id":"d47","people":4,"sown":16},
+        {"id":"d48","people":4,"sown":16},
+        {"id":"d49","people":4,"sown":16},
+        {"id":"d50","people":4,"sown":16}
+      ],
+      "coins": 0,
+      "stock": {
+        "food": 1400,
+        "tools": 50
+      },
+      "wagons": 1,
+      "reserveDays": 7,
+      "influence": {
+        "court": 1
+      }
+    },
+    {
+      "id": "court",
+      "name": "Маєток",
+      "x": 440,
+      "y": 260,
+      "type": "estate",
+      "population": 0,
+      "fields": [],
+      "coins": 0,
+      "stock": {
+        "food": 0,
+        "tools": 0
+      },
+      "wagons": 2,
+      "reserveDays": 7,
+      "workers": 0,
+      "recipe": null
+    },
+    {
+      "id": "town",
+      "name": "Місто",
+      "x": 800,
+      "y": 150,
+      "type": "town",
+      "population": 200,
+      "fields": [],
+      "coins": 1400,
+      "stock": {
+        "food": 1400,
+        "tools": 0
+      },
+      "wagons": 2,
+      "reserveDays": 7,
+      "workers": 100,
+      "recipe": "guild"
+    }
+  ],
+  "ownership": [
+    {
+      "subject": "a",
+      "lord": "court"
+    },
+    {
+      "subject": "b",
+      "lord": "court"
+    },
+    {
+      "subject": "c",
+      "lord": "court"
+    },
+    {
+      "subject": "d",
+      "lord": "court"
+    }
+  ],
+  "trade": [
+    {
+      "a": "a",
+      "b": "court"
+    },
+    {
+      "a": "b",
+      "b": "court"
+    },
+    {
+      "a": "c",
+      "b": "court"
+    },
+    {
+      "a": "d",
+      "b": "court"
+    },
+    {
+      "a": "court",
+      "b": "town"
+    },
+    {
+      "a": "a",
+      "b": "b"
+    },
+    {
+      "a": "c",
+      "b": "d"
+    }
+  ],
+  "roads": [
+    {
+      "a": "a",
+      "b": "court",
+      "km": 16,
+      "difficulty": 1,
+      "open": true
+    },
+    {
+      "a": "b",
+      "b": "court",
+      "km": 20,
+      "difficulty": 1,
+      "open": true
+    },
+    {
+      "a": "c",
+      "b": "court",
+      "km": 24,
+      "difficulty": 1,
+      "open": true
+    },
+    {
+      "a": "d",
+      "b": "court",
+      "km": 28,
+      "difficulty": 1,
+      "open": true
+    },
+    {
+      "a": "court",
+      "b": "town",
+      "km": 48,
+      "difficulty": 1,
+      "open": true
+    },
+    {
+      "a": "a",
+      "b": "b",
+      "km": 12,
+      "difficulty": 1.5,
+      "open": true
+    },
+    {
+      "a": "c",
+      "b": "d",
+      "km": 20,
+      "difficulty": 1,
+      "open": true
+    }
+  ],
+  "autoTrade": false
+}
