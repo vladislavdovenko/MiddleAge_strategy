@@ -2,8 +2,12 @@ namespace Economy.API.Graph;
 
 // Identifiers belong to the external catalog. None of them is a C# settlement enum.
 public sealed record Commodity(string Id, string Name, decimal Price);
+// Amounts per worker and completed batch. Duration need not divide the simulation step.
 public sealed record Recipe(string Id, string Name, Dictionary<string,decimal> Inputs,
-    Dictionary<string,decimal> Outputs);
+    Dictionary<string,decimal> Outputs, int CycleHours = 24);
+// Dates are the ends of days 1..PeriodDays. The period may cross a year boundary.
+public sealed record CropCalendar(int PeriodDays, int[] SowDays, int[] HarvestDays);
+public sealed record CropDates(long NextSow, long NextHarvest);
 public sealed record SiteType(string Id, string Name, int Level, int[] Partners,
     bool Households, bool CollectsRent, bool Represents, string[] Recipes);
 public sealed record FarmRules(
@@ -22,7 +26,8 @@ public sealed record Site(string Id, string Name, string Type, int Population, H
     decimal Coins, Dictionary<string,decimal> Stock, int Wagons, decimal ReserveDays,
     double X, double Y, string? Recipe = null, int Workers = 0,
     Dictionary<string,decimal>? Targets = null, Dictionary<string,decimal>? Asks = null,
-    Dictionary<string,decimal>? Bids = null, Dictionary<string,decimal>? Influence = null);
+    Dictionary<string,decimal>? Bids = null, Dictionary<string,decimal>? Influence = null,
+    CropCalendar? Calendar = null);
 public sealed record Ownership(string Subject, string Lord);
 public sealed record MarketLink(string A, string B);
 public sealed record Road(string A, string B, decimal Km, decimal Difficulty = 1, bool Open = true);

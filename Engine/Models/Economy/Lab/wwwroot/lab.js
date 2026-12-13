@@ -84,6 +84,12 @@ function editSite(add=false){
    form+='<h3>Господарства</h3><p class="small">Кількість змінює склад села. Щоб замінити параметри всіх родин, відмітьте прапорець.</p>'+
    wrap(field('count','Кількість',n.fields.length)+field('people','Людей у родині',h.people)+field('seed','Посів на поле',h.sown)+field('water','Вологість',h.water)+field('eff','Ефективність',h.efficiency)+field('cattle','Худоба на родину',h.cattle))+
    `<p><label><input id="replace" type="checkbox" ${add?'checked':''}> Застосувати до всіх господарств</label></p>`;
+   const cal=n.calendar;
+   form+='<details '+(cal?'open':'')+'><summary>Календар полів</summary>'+
+     '<p><label><input id="localCalendar" type="checkbox" '+(cal?'checked':'')+'> Окремий розклад для цього села</label></p>'+
+     '<div id="localDates" '+(cal?'':'hidden')+'><p class="small">Події відбуваються наприкінці вказаних діб. Для кількох зборів запишіть дні через кому, наприклад посів 1, 9 і збір 6, 15 у періоді 16 діб.</p>'+
+     wrap(field('period','Період, діб',cal?.periodDays??cat.rules.cycleDays)+field('sowDays','Дні посіву',cal?.sowDays?.join(', ')??1,'text')+field('harvestDays','Дні збору',cal?.harvestDays?.join(', ')??cat.rules.cycleDays,'text'))+
+     '</div></details>';
  }else form+=wrap(field('pop','Населення',n.population));
  const recipes=cat.recipes.filter(r=>t.recipes.includes(r.id));
  if(recipes.length)form+='<h3>Майстерня</h3>'+wrap('<label>Робота<select id="recipe">'+option('','Вимкнено')+recipes.map(r=>option(r.id,r.name,n.recipe===r.id)).join('')+'</select></label>'+field('workers','Призначено працівників',n.workers));
@@ -94,6 +100,8 @@ function editSite(add=false){
    const obj=structuredClone(n);
    Object.assign(obj,{name:val('name').trim(),coins:number('coins'),wagons:number('wagons'),reserveDays:number('reserve')});
    if(t.households){
+     const days=k=>val(k).split(',').map(x=>Number(x.trim()));
+     obj.calendar=$('localCalendar').checked?{periodDays:number('period'),sowDays:days('sowDays'),harvestDays:days('harvestDays')}:null;
      const count=number('count');check(Number.isInteger(count)&&count>=0&&count<=20000,'Перевірте кількість господарств.');
      obj.fields=Array.from({length:count},(_,i)=>{
        if(!$('replace').checked&&n.fields[i])return n.fields[i];
@@ -115,6 +123,7 @@ function editSite(add=false){
    });
    selected=obj.id;edge=-1;linkFrom=null;render();
  });
+ if(t.households)$('localCalendar').onchange=()=>{$('localDates').hidden=!$('localCalendar').checked};
 }
 function editFamily(){
  if(!editOnly())return;
@@ -130,6 +139,20 @@ function editFamily(){
     html('one',wrap(field('members','Людей',f.people)+field('sown','Посів',f.sown)+field('humidity','Вологість',f.water)+field('productivity','Ефективність',f.efficiency)+field('heads','Худоба',f.cattle)));
  };
  $('family').onchange();
+}
+function editCycles(){
+ if(!editOnly())return;
+ const {rules,recipes}=setup.catalog;
+ open('Виробничі цикли',
+   '<h3>Поля</h3><p>Першого дня село засіває вільні поля, останнього збирає врожай. Окремий розклад можна задати у властивостях села.</p>'+
+   wrap(field('defaultDays','Стандартний період, діб',rules.cycleDays))+
+   '<h3>Майстерні</h3><p>Кількість сировини й продукції в рецепті задана на працівника за одну партію. Довший цикл зменшує випуск за добу.</p>'+
+   wrap(recipes.map((r,i)=>field('duration'+i,r.name+', год',r.cycleHours??24)).join(''))+
+   '<p class="small">Зміна періодів не змінює крок симуляції, денний раціон або добовий надій. Врожайність і знос задані на один збір.</p>',
+   ()=>modify(d=>{
+     d.catalog.rules.cycleDays=number('defaultDays');
+     d.catalog.recipes.forEach((r,i)=>r.cycleHours=number('duration'+i));
+   }));
 }
 function editCatalog(){
  if(!editOnly())return;
@@ -261,7 +284,11 @@ function inspector(){
     row('Нестача за добу',num(a.missingFood))+row('Караванів зайнято',m.busyWagons+' / '+n.wagons)+
     (lord?row('Власник',title(lord)):'')+ (t.households?row('Господарства',a.fields.length)+row('Посіяно',num(a.fields.reduce((s,h)=>s+h.sown,0)))+
     row('Насіння у фонді',num(a.seedFund))+row('Худоба',a.fields.reduce((s,h)=>s+h.cattle,0)):'')+
-    row('У майстерні',Math.min(n.workers,m.freeWorkers))+
+    (m.dates?row('За календарем',n.calendar?'Власний · '+n.calendar.periodDays+' діб':'Спільний · '+setup.catalog.rules.cycleDays+' діб')+
+      row('Посів за розкладом','через '+num(m.dates.nextSow-state.hour)+' год')+row('Збір за розкладом','через '+num(m.dates.nextHarvest-state.hour)+' год'):'')+
+    (n.recipe?row('Працівників у майстерні',num(a.batch?.workers??(running()?0:Math.min(n.workers,m.freeWorkers))))+
+      row('Цикл майстерні',setup.catalog.recipes.find(r=>r.id===n.recipe).cycleHours+' год')+
+      (a.batch?row('Готова партія','через '+num(a.batch.due-state.hour)+' год'):running()?row('Стан','Простій'):''):'')+
     (editable?button('act','edit','Властивості об’єкта','accent')+(a.fields.length?button('act','family','Окреме господарство'):'')+button('act','remove','Видалити об’єкт','danger'):'')+
     '<h3>Ринок</h3>'+m.quotes.map(q=>row(goods(q.good),q.offer>0?'Пропонує '+num(q.offer):q.need>0?'Потрібно '+num(q.need):'Забезпечено')).join(''));
 }
@@ -280,7 +307,7 @@ function render(){
  $('step').textContent='+'+r.stepHours+' год';$('cycle').textContent='+'+r.cycleDays+' днів';
  $('totals').textContent='Населення '+num(markets.reduce((s,a)=>s+a.population,0))+'  ·  Срібло '+num(state.accounts.reduce((s,a)=>s+a.money,0))+'  ·  Рейси '+state.shipments.length;
  $('auto').checked=sc.autoTrade;
- for(const id of ['auto','add','kind','defs','link'])$(id).disabled=running();
+ for(const id of ['auto','add','kind','defs','cycles','link'])$(id).disabled=running();
  $('link').classList.toggle('on',linkFrom!==null);
  $('link').textContent=linkFrom!==null?'Скасувати':'＋ Зв’язок';
  $('delink').hidden=edge<0||running();
@@ -320,6 +347,7 @@ $('file').onchange=guard(async()=>{
  await loadSetup(j.modules?{save:j}:{setup:j.scenario?j:{catalog:setup.catalog,scenario:j}});
  $('preset').value='';
 });
+$('cycles').onclick=editCycles;
 $('defs').onclick=editCatalog;
 $('add').onclick=()=>editSite(true);
 $('auto').onchange=guard(()=>modify(d=>d.scenario.autoTrade=$('auto').checked));

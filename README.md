@@ -14,6 +14,6 @@
 
 Швидкість типу cart у метрах за секунду задає data/unit_types.tsv. Початковий контрольний маршрут має довжину 600 м, приймальний тест розраховано на 2 м/с.
 
-## Economy Lab 0.1
+## Economy Lab 0.2
 
-[Редактор трьох графів та контрактна економіка](Docs/Architecture/ECONOMY_GRAPH.md) · запуск із вихідного коду через `dotnet run --project Engine/Models/Economy/Lab`.
+[Редактор трьох графів, виробничі цикли й контрактна економіка](Docs/Architecture/ECONOMY_GRAPH.md) · запуск із вихідного коду через `dotnet run --project Engine/Models/Economy/Lab`.

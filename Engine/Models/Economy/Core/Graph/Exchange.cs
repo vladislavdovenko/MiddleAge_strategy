@@ -27,7 +27,9 @@ internal sealed partial class Step
             var a=accounts[site.Id];
             var daily=world.People(a)*R.RationPerDay;
             var fields=a.Fields.Length;
-            var days=fields>0?Math.Min(site.ReserveDays,R.CycleDays-hour/24%R.CycleDays):site.ReserveDays;
+            var dates=world.Crops.GetValueOrDefault(site.Id)?.After(hour);
+            // Meals are issued at day boundaries, including the meal just before harvest.
+            var days=dates==null ? site.ReserveDays : Math.Min(site.ReserveDays,dates.NextHarvest/24-hour/24);
             var quotes=world.Setup.Catalog.Goods.Select(g=>{
                 decimal goal=g.Id==R.Food?daily*days:g.Id==R.Tools?fields*F.OptimalTools:0;
                 goal=Math.Max(goal,site.Targets?.GetValueOrDefault(g.Id)??0);
@@ -37,7 +39,7 @@ internal sealed partial class Step
                     Math.Max(0,goal-stock-expected),site.Asks?.GetValueOrDefault(g.Id,g.Price)??g.Price,
                     site.Bids?.GetValueOrDefault(g.Id,g.Price)??g.Price);
             }).ToArray();
-            return new Assessment(a.Id,world.People(a),world.Spare(a),busy.GetValueOrDefault(a.Id),daily,a.MissingFood,quotes);
+            return new Assessment(a.Id,world.People(a),world.Spare(a),busy.GetValueOrDefault(a.Id),daily,a.MissingFood,quotes,dates);
         }).ToArray();
     }
 

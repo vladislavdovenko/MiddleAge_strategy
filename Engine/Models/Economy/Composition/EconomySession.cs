@@ -23,6 +23,11 @@ public sealed class EconomySession
     public static EconomySession Load(WorldSave save)
     {
         var snapshot=save.Modules.Single(m=>m.Id=="economy.graph");
+        if(snapshot.Version==1)
+        {
+            snapshot=GraphEconomy.UpgradeV1(snapshot);
+            save=save with { Modules=save.Modules.Select(m=>m.Id==snapshot.Id?snapshot:m).ToArray() };
+        }
         var state=StateJson.Unpack<GraphState>(snapshot.State);
         if(state.Hour!=save.Hour)throw new InvalidDataException("Різний час лабораторії й економіки.");
         var session=new EconomySession(state.Setup);

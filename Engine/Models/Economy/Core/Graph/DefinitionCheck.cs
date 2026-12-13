@@ -43,6 +43,7 @@ public static class DefinitionCheck
         }
         foreach (var recipe in c.Recipes)
         {
+            Require(recipe.CycleHours > 0, $"Тривалість роботи «{recipe.Name}» має бути додатною.");
             Amounts(recipe.Inputs);
             Amounts(recipe.Outputs);
             Require(recipe.Outputs.Values.Any(v => v > 0), "Рецепт без продукції.");
@@ -58,6 +59,11 @@ public static class DefinitionCheck
         {
             Require(types.ContainsKey(n.Type) && !string.IsNullOrWhiteSpace(n.Name), $"Невідомий тип або відсутня назва у {n.Id}.");
             var type = types[n.Type];
+            if (n.Calendar is { } calendar)
+            {
+                Require(type.Households, $"Польовий календар потребує господарств у {n.Name}.");
+                CropSchedule.Validate(calendar, n.Name);
+            }
             Require(n.Population >= 0 && n.Coins >= 0 && n.Wagons >= 0 && n.ReserveDays >= 0 &&
                     n.Workers >= 0 && double.IsFinite(n.X) && double.IsFinite(n.Y), $"Некоректні значення у {n.Name}.");
             Require(type.Households ? n.Population == 0 : n.Fields.Length == 0,

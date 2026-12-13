@@ -28,21 +28,27 @@ internal sealed partial class Step
 
     public GraphState Advance(long target)
     {
+        long previous=hour;
+        RunWorkshopsBefore(target);
         hour=target;
         Arrive();
-        if (hour % 24 == 0)
+        bool dayEnd=hour%24==0;
+        foreach (var site in world.Sites)
         {
-            foreach (var site in world.Sites)
-            {
-                AnimalYield(site.Id);
-                Produce(site);
-                Feed(site.Id);
-            }
-            if (hour % (24*R.CycleDays)==0)
-                foreach (var site in world.Sites.Where(n=>n.Fields.Length>0)) Harvest(site);
-            if (hour % (24*R.CycleDays)==24)
-                foreach (var site in world.Sites.Where(n=>n.Fields.Length>0)) Sow(site.Id);
+            if (dayEnd) AnimalYield(site.Id);
+            if (accounts[site.Id].Batch?.Due==hour) FinishBatch(site);
+            if (dayEnd) Feed(site.Id);
         }
+        if (dayEnd)
+        {
+            foreach (var (id,calendar) in world.Crops)
+            {
+                var dates=calendar.After(previous);
+                if (dates.NextHarvest==hour) Harvest(world.Nodes[id]);
+                if (dates.NextSow==hour) Sow(id);
+            }
+        }
+        foreach (var site in world.Workshops) StartBatch(site);
         if (world.Setup.Scenario.AutoTrade) Trade();
         return new(world.Setup,hour,sequence,world.Sites.Select(s=>accounts[s.Id]).ToArray(),
             trips.ToArray(),journal.TakeLast(JournalLimit).ToArray());
@@ -76,29 +82,6 @@ internal sealed partial class Step
         accounts[id]=a with { MissingFood=need-eaten };
         if(need>0)Note("eat",id,eaten);
         if(need>eaten)Note("deficit",id,need-eaten);
-    }
-
-    void Produce(Site site)
-    {
-        if(site.Recipe is null || site.Workers==0)return;
-        var a=accounts[site.Id];
-        var work=world.Recipes[site.Recipe];
-        decimal shifts=Math.Min(world.Spare(a),site.Workers);
-        foreach(var (good,qty) in work.Inputs)
-            if(qty>0)shifts=Math.Min(shifts,a.Stock.GetValueOrDefault(good)/qty);
-        if(shifts<=0)return;
-        foreach(var (good,qty) in work.Inputs)
-        {
-            var taken=Math.Min(a.Stock.GetValueOrDefault(good),Round(qty*shifts));
-            a.Stock[good]=a.Stock.GetValueOrDefault(good)-taken;
-            Note("input",site.Id,taken,good);
-        }
-        foreach(var (good,qty) in work.Outputs)
-        {
-            var made=Round(qty*shifts);
-            a.Stock[good]=a.Stock.GetValueOrDefault(good)+made;
-            Note("produce",site.Id,made,good);
-        }
     }
 
     void Harvest(Site site)

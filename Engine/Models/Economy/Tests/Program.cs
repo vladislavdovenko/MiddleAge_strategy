@@ -149,4 +149,127 @@ Test("Competing normalized shares are paid once, neutral share stays with villag
     Equal(Ledger(a,"other").Stock["food"],425);
     Equal(Ledger(a,"a").Stock["food"],1962.5m);
 });
+
+GraphSetup Workshop(int cycle, int step=6, decimal material=24)
+{
+    var g=Preset();
+    var recipe=new Recipe("guild","Тест",new(){{"clay",2}},new(){{"tools",3}},cycle);
+    var catalog=g.Catalog with {
+        Goods=[..g.Catalog.Goods,new("clay","Глина",1)],
+        Recipes=[recipe,..g.Catalog.Recipes.Where(x=>x.Id!=recipe.Id)],
+        Rules=g.Catalog.Rules with {StepHours=step}
+    };
+    var town=g.Scenario.Sites.Single(n=>n.Id=="town") with {
+        Workers=1, Stock=new(){{"food",5000},{"clay",material},{"tools",0}}
+    };
+    return new(catalog,new("Тест",[town],[],[],[],false));
+}
+Test("Short and uneven batches complete once regardless of the simulation step",()=>{
+    foreach(int duration in new[]{2,5,6,11,24})
+    foreach(int step in new[]{1,6,24})
+    {
+        var state=At(new(Workshop(duration,step,100)),24);
+        var a=Ledger(state,"town");
+        int count=24/duration;
+        Equal(a.Stock["tools"],3*count);
+        Equal(a.Stock["clay"],100-2*(count+1));
+        Check(state.Journal.Where(e=>e.Kind=="produce").Select(e=>e.Hour)
+            .SequenceEqual(Enumerable.Range(1,count).Select(n=>(long)n*duration)));
+        Equal(a.Batch!.Due,(count+1)*duration);
+    }
+});
+Test("Concurrent workshops have independent deadlines, no synthetic shared day",()=>{
+    var g=Workshop(5);
+    var first=g.Scenario.Sites.Single();
+    var second=first with {Id="second",Recipe="turn",Stock=new(first.Stock)};
+    var c=g.Catalog with {
+        Recipes=[..g.Catalog.Recipes,g.Catalog.Recipes.First() with {Id="turn",CycleHours=13}],
+        Types=g.Catalog.Types.Select(t=>t.Id==first.Type?t with {Recipes=[..t.Recipes,"turn"]}:t).ToArray()
+    };
+    var state=At(new(new GraphSetup(c,g.Scenario with {Sites=[first,second]})),24);
+    Equal(Ledger(state,first.Id).Stock["tools"],12);
+    Equal(Ledger(state,second.Id).Stock["tools"],3);
+    Check(state.Journal.Select(e=>e.Hour).SequenceEqual(state.Journal.Select(e=>e.Hour).Order()));
+});
+Test("Long work reserves inputs once, survives reload and cannot restart without stock",()=>{
+    var s=new EconomySession(Workshop(37,6,2));
+    var before=At(s,36);
+    var a=Ledger(before,"town");
+    Equal(a.Stock["clay"],0);Equal(a.Stock["tools"],0);Equal(a.Batch!.Due,37);
+    var snapshot=s.Clock.Capture();
+    var resumed=EconomySession.Load(StateJson.Copy(snapshot));
+    var after=At(resumed,84);
+    Equal(Ledger(after,"town").Stock["tools"],3);
+    Check(Ledger(after,"town").Batch==null);
+    Equal(after.Journal.Single(e=>e.Kind=="input").Hour,0);
+    Equal(after.Journal.Single(e=>e.Kind=="produce").Hour,37);
+    At(s,84);
+    Check(JsonSerializer.Serialize(s.Clock.Capture())==JsonSerializer.Serialize(resumed.Clock.Capture()));
+    var bad=before with {Accounts=[a with{Batch=a.Batch with {Due=36}}]};
+    Reject(()=>EconomySession.Load(snapshot with {Modules=[snapshot.Modules.Single() with {State=StateJson.Pack(bad)}]}));
+});
+Test("Delivered material cannot feed an earlier cycle or get resold while in use",()=>{
+    var g=Workshop(5,6,0);
+    var buyer=g.Scenario.Sites.Single() with {Targets=new(){{"clay",2}},Coins=2};
+    var seller=buyer with {Id="source",Type="estate",Population=0,Recipe=null,Workers=0,
+        Stock=new(){{"clay",2}},Targets=null,Coins=0};
+    var scenario=new Scenario("Поставка",[buyer,seller],[],[new("source","town")],[new("source","town",4)]);
+    var s=new EconomySession(g with {Scenario=scenario});
+    var twelve=At(s,12);
+    var a=Ledger(twelve,"town");
+    Equal(twelve.Journal.Single(e=>e.Kind=="delivery").Hour,12);
+    Equal(a.Stock["tools"],0);
+    Equal(a.Stock["clay"],0);
+    Equal(a.Batch!.Started,12);
+    Equal(a.Batch.Due,17);
+    Equal(s.Economy.Inspect().Markets.Single(m=>m.Site=="town").Quotes.Single(q=>q.Good=="clay").Offer,0);
+    Equal(At(s,18).Journal.Single(e=>e.Kind=="produce").Hour,17);
+});
+Test("Version one saves retain their daily clock without double output",()=>{
+    var original=new EconomySession(Preset());
+    var mid=At(original,12);
+    var old=mid with {Accounts=mid.Accounts.Select(a=>a with {Batch=null}).ToArray()};
+    var v1=JsonSerializer.Serialize(old,StateJson.Options).Replace(",\"cycleHours\":24","");
+    var session=EconomySession.Load(new WorldSave(1,12,[new("economy.graph",1,JsonDocument.Parse(v1).RootElement)]));
+    var a=At(session,24);
+    Equal(Ledger(a,"town").Stock["tools"],Ledger(At(original,24),"town").Stock["tools"]);
+    Equal(a.Journal.Single(e=>e.Kind=="produce"&&e.Site=="town").Hour,24);
+});
+GraphSetup LocalCrops(CropCalendar calendar)
+{
+    var g=Preset();
+    var sites=g.Scenario.Sites.Select(n=>n.Id=="east"?n with {Calendar=calendar,ReserveDays=400}:n).ToArray();
+    return g with {Scenario=g.Scenario with {Sites=sites,AutoTrade=false}};
+}
+Assessment East(EconomySession s)=>s.Economy.Inspect().Markets.Single(m=>m.Site=="east");
+Test("Irregular crop dates control stocks, rent, sowing and the market, independently of a neighbour",()=>{
+    var s=new EconomySession(LocalCrops(new(16,[1,9],[6,15])));
+    Equal(East(s).Quotes.Single(q=>q.Good=="food").Target,6*32);
+    At(s,144);
+    Equal(East(s).Quotes.Single(q=>q.Good=="food").Target,9*32);
+    Equal(East(s).Dates!.NextSow,216);
+    Equal(East(s).Dates!.NextHarvest,360);
+    var resumed=EconomySession.Load(s.Clock.Capture());
+    var end=At(resumed,17*24);
+    long[] Events(string id,string kind)=>end.Journal.Where(e=>e.Site==id&&e.Kind==kind).Select(e=>e.Hour).ToArray();
+    Check(Events("east","harvest").SequenceEqual([144L,360L]));
+    Check(Events("east","rent").SequenceEqual([144L,360L]));
+    Check(Events("east","sow").SequenceEqual([216L,408L]));
+    Check(Events("west","harvest").SequenceEqual([168L,336L]));
+    Equal(East(resumed).Dates!.NextHarvest,22*24);
+});
+Test("Overwintered crops schedule the next harvest in the following year",()=>{
+    var s=new EconomySession(LocalCrops(new(365,[300],[2])));
+    At(s,48);
+    Equal(East(s).Dates!.NextSow,300*24);
+    Equal(East(s).Dates!.NextHarvest,367*24);
+    Equal(East(s).Quotes.Single(q=>q.Good=="food").Target,365*32);
+});
+Test("Invalid workshop durations and conflicting crop dates are rejected",()=>{
+    Reject(()=>new EconomySession(Workshop(0)));
+    foreach(var bad in new CropCalendar[]{
+        new(7,[0],[7]),new(7,[1],[8]),new(7,[3],[3]),new(7,[],[]),
+        new(7,[1,1],[2,6]),new(7,[1,2],[3,7]),new(7,[1],[2,6])})
+        Reject(()=>new EconomySession(LocalCrops(bad)));
+});
 Console.WriteLine($"Passed {count} checks");

@@ -7,9 +7,11 @@ internal sealed class Network
     public readonly GraphSetup Setup;
     public Rules Rules => Setup.Catalog.Rules;
     public readonly Site[] Sites;
+    public readonly Site[] Workshops;
     public readonly Dictionary<string,Site> Nodes;
     public readonly Dictionary<string,SiteType> Types;
     public readonly Dictionary<string,Recipe> Recipes;
+    public readonly Dictionary<string,CropSchedule> Crops;
     public readonly IRouteMap Roads;
     public readonly Dictionary<string,string[]> Partners;
 
@@ -18,9 +20,13 @@ internal sealed class Network
         DefinitionCheck.Validate(setup);
         Setup = setup;
         Sites = setup.Scenario.Sites.OrderBy(n => n.Id,StringComparer.Ordinal).ToArray();
+        Workshops = Sites.Where(n => n.Recipe != null && n.Workers > 0).ToArray();
         Nodes = Sites.ToDictionary(n => n.Id);
         Types = setup.Catalog.Types.ToDictionary(t => t.Id);
         Recipes = setup.Catalog.Recipes.ToDictionary(r => r.Id);
+        var standard = new CropSchedule(new(Rules.CycleDays, [1], [Rules.CycleDays]));
+        Crops = Sites.Where(n => n.Fields.Length > 0).ToDictionary(n => n.Id,
+            n => n.Calendar is { } calendar ? new CropSchedule(calendar) : standard);
         Roads = routes(setup);
         var direct = Sites.ToDictionary(n => n.Id, _ => new HashSet<string>());
         foreach (var e in setup.Scenario.Trade)
@@ -44,6 +50,7 @@ internal sealed class Network
     }
 
     public int People(Account a) => Nodes[a.Id].Population + a.Fields.Sum(h => h.People);
-    public int Spare(Account a) => Math.Max(0,People(a) - a.Fields.Sum(h => Math.Min(h.People,Rules.Farm.FullCrew)
-        + Math.Min(h.Cattle,Math.Max(0,h.People-Rules.Farm.FullCrew))));
+    public int Spare(Account a) => AvailableWorkers(Nodes[a.Id],a,Rules.Farm);
+    internal static int AvailableWorkers(Site site, Account a, FarmRules farm) =>
+        site.Population + a.Fields.Sum(h => Math.Max(0,Math.Max(0,h.People - farm.FullCrew) - h.Cattle));
 }

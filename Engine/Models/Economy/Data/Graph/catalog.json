@@ -23,7 +23,7 @@
     {"id":"town","name":"Місто","level":3,"partners":[2,3],"households":false,"collectsRent":false,"represents":false,"recipes":["guild"]}
   ],
   "recipes": [
-    {"id":"guild","name":"Міська майстерня","inputs":{},"outputs":{"tools":0.1428571428571428571428571429}},
-    {"id":"smith","name":"Кузня","inputs":{},"outputs":{"tools":0.05}}
+    {"id":"guild","name":"Міська майстерня","cycleHours":24,"inputs":{},"outputs":{"tools":0.1428571428571428571428571429}},
+    {"id":"smith","name":"Кузня","cycleHours":24,"inputs":{},"outputs":{"tools":0.05}}
   ]
 }
