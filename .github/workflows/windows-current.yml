@@ -1,0 +1,101 @@
+name: Current Windows laboratory and economy package
+on:
+  push:
+    branches: [project-0.2.0]
+    paths: ['Engine/**', 'Apps/Headless/**', 'Content/**', 'tools/WorldInspector/**', '.github/workflows/windows-current.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install Godot .NET editor and matching templates
+        shell: pwsh
+        run: |
+          $release = 'https://github.com/godotengine/godot/releases/download/4.7.2-stable'
+          $editor = 'Godot_v4.7.2-stable_mono_win64.zip'
+          $templates = 'Godot_v4.7.2-stable_mono_export_templates.tpz'
+          Set-Location $env:RUNNER_TEMP
+          foreach ($asset in @($editor, $templates)) {
+            curl.exe -fsSL --retry 3 "$release/$asset" -o $asset
+            if ($LASTEXITCODE) { throw "Download failed: $asset" }
+          }
+          Expand-Archive $editor godot-mono
+          tar -xf $templates
+          if ($LASTEXITCODE) { throw 'Template extraction failed' }
+          $templateDir = "$env:APPDATA/Godot/export_templates/4.7.2.stable.mono"
+          New-Item -ItemType Directory -Force $templateDir | Out-Null
+          Copy-Item templates/* $templateDir -Recurse
+          $godot = (Get-ChildItem godot-mono -Recurse -Filter '*_console.exe' | Select-Object -First 1).FullName
+          if (!$godot) { throw 'Godot .NET editor missing' }
+          "GODOT_MONO=$godot" >> $env:GITHUB_ENV
+      - name: Build and export Resource Lab NG
+        shell: pwsh
+        run: |
+          $lab = (Resolve-Path 'Engine/Models/Resources/Lab').Path
+          $dest = Join-Path $PWD 'package/ResourceLab'
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          dotnet build "$lab/ResourceLab.NG.csproj" -c Release
+          if ($LASTEXITCODE) { throw 'C# build failed' }
+          & $env:GODOT_MONO --headless --path $lab --editor --import
+          if ($LASTEXITCODE) { throw 'Lab import failed' }
+          & $env:GODOT_MONO --headless --path $lab --export-release 'Windows Desktop' "$dest/ResourceLab.exe"
+          if ($LASTEXITCODE -or !(Test-Path "$dest/ResourceLab.exe")) { throw 'Lab export failed' }
+          Copy-Item 'Engine/Models/Resources/Data' "$dest/Data" -Recurse
+          if (!(Test-Path "$dest/Data/Definitions/TerrainTypes.json")) { throw 'External data missing' }
+      - name: Publish current economy runner and inspector
+        shell: pwsh
+        run: |
+          $dest = Join-Path $PWD 'package/Economy'
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          dotnet publish Apps/Headless/Economy.Headless.csproj -c Release -r win-x64 --self-contained true -o "$dest/bin"
+          if ($LASTEXITCODE) { throw 'Economy publish failed' }
+          New-Item -ItemType Directory -Force "$dest/Engine/Models/Resources","$dest/Engine/Models/Economy","$dest/Engine/Models/WorldObjects","$dest/Content" | Out-Null
+          Copy-Item 'Engine/Models/Resources/Data' "$dest/Engine/Models/Resources/Data" -Recurse
+          Copy-Item 'Engine/Models/Economy/Data' "$dest/Engine/Models/Economy/Data" -Recurse
+          Copy-Item 'Engine/Models/WorldObjects/Data' "$dest/Engine/Models/WorldObjects/Data" -Recurse
+          Copy-Item 'Content/Campaigns' "$dest/Content/Campaigns" -Recurse
+          Copy-Item 'tools/WorldInspector/index.html' "$dest/WorldInspector.html"
+          @'
+          @echo off
+          cd /d "%~dp0"
+          bin\Economy.Headless.exe --root "%CD%" --config "%CD%\Content\Campaigns\EconomyTest\Test01FieldOnly.json" --hours 1440 --sample-hours 24 --out "%CD%\out"
+          pause
+          '@ | Set-Content "$dest/Run-Test01.bat" -Encoding ascii
+          $env:GITHUB_SHA | Set-Content 'package/commit.txt'
+          @'
+          ResourceLab/ResourceLab.exe: interactive Resource Lab NG, external Data folder.
+          Economy/Run-Test01.bat: current 60-day economy simulation.
+          Economy/WorldInspector.html: open Economy/out/inspector.json after the run.
+          The laboratory and economy runner are separate applications, not a unified game client.
+          Keep all files and folders after extraction.
+          '@ | Set-Content 'package/README.txt'
+      - name: Verify exported Resource Lab startup
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path 'package/ResourceLab/ResourceLab.exe').Path
+          $log = "$env:RUNNER_TEMP/resource-lab.log"
+          $p = Start-Process $exe -ArgumentList '--headless','--audio-driver','Dummy','--quit-after','10','--log-file',$log -PassThru
+          if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Resource Lab startup timeout' }
+          if ($p.ExitCode -ne 0 -or !(Test-Path $log)) { throw 'Resource Lab launch failed' }
+          Get-Content $log
+          if (!(Select-String $log -SimpleMatch 'RESOURCE_LAB_NG_READY')) { throw 'Resource Lab did not initialize its UI' }
+          if (Select-String $log -Pattern 'SCRIPT ERROR|^ERROR:') { throw 'Resource Lab startup errors' }
+      - name: Verify packaged economy
+        shell: pwsh
+        run: |
+          $root = (Resolve-Path 'package/Economy').Path
+          & "$root/bin/Economy.Headless.exe" --root $root --hours 24 --out "$root/smoke"
+          if ($LASTEXITCODE -or !(Test-Path "$root/smoke/inspector.json")) { throw 'Packaged economy failed' }
+          Remove-Item "$root/smoke" -Recurse -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiddleAge-current-windows-x64
+          path: package/
+          if-no-files-found: error

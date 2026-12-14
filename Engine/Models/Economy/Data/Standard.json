@@ -53,5 +53,7 @@
   "storageReleaseRate": 20,
   "toolsResource": "goods",
   "toolsOptimalStock": 10,
-  "toolReplacementPerFieldDay": 0.12
+  "toolReplacementPerFieldDay": 0.12,
+  "sowingDelayHours": 24,
+  "seedFoodPerField": 14
 }

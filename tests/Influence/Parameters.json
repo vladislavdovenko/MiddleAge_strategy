@@ -1,0 +1,47 @@
+{
+  "width": 91,
+  "height": 91,
+  "cellMeters": 250,
+  "stepHours": 1,
+  "fillTerrain": "meadow",
+  "sourceTerrain": "settlement",
+  "sourcePerHour": 80,
+  "capacity": 100,
+  "sampleHours": [
+    0,
+    24,
+    100,
+    168,
+    720,
+    1440,
+    8760
+  ],
+  "radiiCells": [
+    0,
+    1,
+    2,
+    4,
+    8,
+    12,
+    20,
+    40
+  ],
+  "variants": {
+    "control": {
+      "mobility": 0.12,
+      "decay": 0.01
+    },
+    "A": {
+      "mobility": 0.12,
+      "decay": 0.001
+    },
+    "B": {
+      "mobility": 0.6,
+      "decay": 0.01
+    },
+    "C": {
+      "mobility": 0.12,
+      "decay": 0
+    }
+  }
+}

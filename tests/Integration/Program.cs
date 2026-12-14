@@ -33,4 +33,47 @@ var graph=new RoutingModel([new("ab","a","b",[0,1],1,2,1,.01),new("ac","a","c",[
 // A small randomized integrated world verifies the public module boundaries and long-lived invariants.
 var small=config with{Width=20,Height=20,Seed=27,MinimumSiteDistanceCells=2,Cities=config.Cities with{Count=1,MinPopulation=40,MaxPopulation=50},Villages=config.Villages with{Count=2,MinPopulation=36,MaxPopulation=40},Estates=config.Estates with{Count=1},InfluenceWarmupIterations=100};var sample=WorldBuilder.Build(WorldGenerator.Generate(small,e,data,new TerrainGraphBuilder()),e,data);Check(sample.Resources.GetInfluenceGroups().Single().ResourceIds.Any(r=>r.StartsWith("influence:lord:")),"Manor owner has a distinct competitive influence layer");var estate=sample.Objects.Sites().Single(s=>s.Kind==SiteKind.Estate);Check(sample.Resources.GetCell(estate.Cell,"influence:"+estate.OwnerId).Stock>0,"Estate generates its own influence during warmup");Check(sample.Knowledge.Known(estate.Id).Length==0,"No global market knowledge at start");
 for(int day=1;day<=14;day++){sample.Simulator.AdvanceTo(day*24);if(sample.Economy.TotalMoney!=sample.Economy.InitialMoney||sample.Objects.Sites().Any(s=>s.Population<0)||sample.Resources.GetResources().Any(r=>Math.Abs(sample.Resources.GetSummary(r.Id).Residual)>1e-5*Math.Max(1,sample.Resources.GetSummary(r.Id).Stock+sample.Resources.GetSummary(r.Id).IsolatedStock)))throw new Exception("Conservation failed at day "+day);}
-Check(true,"14-day random economy: nonnegative population, money and resource balance");Check(sample.Objects.Fields().Any()&&sample.Economy.Events().Any(x=>x.Kind=="FieldCreated"),"Timed land development remains active (generation is tested separately)");Console.WriteLine($"{tests} assertions passed");
+Check(true,"14-day random economy: nonnegative population, money and resource balance");Check(sample.Objects.Fields().Any()&&sample.Economy.Events().Any(x=>x.Kind=="FieldCreated"),"Timed land development remains active (generation is tested separately)");
+// Fixed, non-diffusing food fixture: check entitlement, harvest, tax, sowing and famine in isolation.
+var ag=Small() with{Villages=Village(4,100),Estates=Empty()};
+var agInitial=Fixture(ag,e);
+var manor=new Site("estate:1",SiteKind.Estate,"Manor",0,125,125,4,0,"lord:1",5000);
+agInitial=agInitial with{Sites=agInitial.Sites.Append(new SiteInitial(manor,100,0,0,0)).ToArray()};
+var farm=WorldBuilder.Build(agInitial,e,data);
+var rr=farm.Resources;
+var vill=farm.Objects.Sites().Single(s=>s.Kind==SiteKind.Village);
+var foodPhysics=rr.GetProfiles().Single(l=>l.ResourceId=="food").Physics;
+rr.SetPhysics("food",foodPhysics with{Diffusion=false,Generate=false,Spoilage=false,Absorption=false});
+rr.SetResourceStock(manor.Cell,"food",100,"fixture forbidden manor cell");
+rr.SetResourceStock(vill.Cell,"food",100,"fixture forbidden village cell");
+farm.Simulator.AdvanceTo(12);
+var agField=farm.Objects.Fields().Single();
+Check(rr.GetCell(manor.Cell,"food").Stock==100&&rr.GetStored(manor.Id,"food")==0,"Manor cannot eat or collect food from its site cell");
+Check(rr.GetCell(vill.Cell,"food").Stock==100,"Village does not collect food from reeve site cell");
+rr.SetResourceStock(agField.Cell,"food",40,"fixture harvest");
+farm.Simulator.AdvanceTo(167);
+Check(Math.Abs(rr.GetCell(agField.Cell,"food").Stock-40)<1e-8,"Village consumes communal storage before fields; no hourly harvest");
+foreach(var id in rr.GetInfluenceGroups().Single().ResourceIds)
+    rr.SetPhysics(id,rr.GetProfiles().Single(l=>l.ResourceId==id).Physics with{Diffusion=false,Generate=false,Production=false,Spoilage=false,Absorption=false});
+double cap=rr.GetInfluenceGroups().Single().Capacity;
+rr.SetResourceStock(agField.Cell,"influence_neutral",0,"fixture influence");
+rr.SetResourceStock(agField.Cell,"influence:lord:1",cap,"fixture influence");
+double beforeVillage=rr.GetStored(vill.Id,"food");
+farm.Simulator.AdvanceTo(168);
+var harvest=farm.Economy.Events().Single(x=>x.Kind=="Harvest"&&x.Hour==168);
+var tax=farm.Economy.Events().Single(x=>x.Kind=="Rent"&&x.Hour==168);
+Check(Math.Abs(harvest.Quantity-40)<1e-8&&Math.Abs(tax.Quantity-10)<1e-8,"Harvest taxes entire field stock at field influence times max rent");
+Check(rr.GetCell(agField.Cell,"food").Stock<1e-8&&Math.Abs(rr.GetStored(vill.Id,"food")-(beforeVillage+30-4.0/24))<1e-7,"Net harvest goes to communal storage; no seed retained");
+farm.Simulator.AdvanceTo(191);
+Check(rr.GetCell(agField.Cell,"food").Stock<1e-8,"No sowing until 24 hours after harvest");
+var savedBeforeSowing=farm.Capture();
+var sowRestored=WorldBuilder.Restore(savedBeforeSowing);
+double beforeSeed=rr.GetStored(vill.Id,"food");
+farm.Simulator.AdvanceTo(192);sowRestored.Simulator.AdvanceTo(192);
+Check(Math.Abs(rr.GetCell(agField.Cell,"food").Stock-e.SeedFoodPerField)<1e-8&&Math.Abs(rr.GetStored(vill.Id,"food")-(beforeSeed-e.SeedFoodPerField-4.0/24))<1e-7,"Next-day sowing transfers grain from communal store");
+Check(JsonSerializer.Serialize(farm.Capture(),StateJson.Options)==JsonSerializer.Serialize(sowRestored.Capture(),StateJson.Options),"Save/restore preserves next-day sowing");
+rr.WithdrawStored(vill.Id,"food",rr.GetStored(vill.Id,"food"),"fixture hunger");
+farm.Simulator.AdvanceTo(193);
+Check(rr.GetCell(agField.Cell,"food").Stock<e.SeedFoodPerField&&farm.Economy.Events().Any(x=>x.Kind=="SeedConsumed"&&x.Hour==193),"Hungry village may eat its seed grain after communal stocks run out");
+Check(Math.Abs(rr.GetSummary("food").Residual)<1e-6,"Harvest, rent, sowing and consumption conserve accounted food");
+Console.WriteLine($"{tests} assertions passed");
