@@ -162,7 +162,7 @@ function buildForm(){
     row('people','Людей',h,'people',f.minPeople,f.maxPeople)+row('sown','Посів',h,'sown',0,f.seedMax)+
     row('water','Вода, %',h,'water',0,150,1,100)+row('efficiency','Ефективність, %',h,'efficiency',0,150,1,100)+
     row('cattle','Худоба, голів',h,'cattle',0,6),
-    'Посів дорівнює 0 або від '+num(f.seedMin)+' до '+num(f.seedMax)+'. Для повної обробки потрібно '+f.fullCrew+' ос.');
+    'Без посіву вкажіть 0. Межі посіву від '+num(f.seedMin)+' до '+num(f.seedMax)+'. Для повної обробки потрібно '+f.fullCrew+' ос.');
  }else if(q.model){
   form+=isEstate()?group('Маєток',row('people','Мешканців',n,'population',0,80)):
    group('Склад села',row('count','Господарств',n,'count',1,60),
@@ -346,7 +346,7 @@ $('help').onclick=()=>openDialog('Як читати дослід',
  '<h3>У зв’язці</h3><p>Працює весь вибраний граф зі спільним складом кожного села. Внесок однієї родини видно окремо. Для побудови свого світу відкрийте граф, налаштуйте його й натисніть «Дослідити ↗». Передаються початкові умови.</p>'+
  '<h3>Використання моделі</h3><p>Змініть назву у верхньому полі. «Зберегти модель» створює файл без карти. Щоб перенести його в обраний світ, натисніть «Модель» у редакторі графа, завантажте файл і виберіть, що застосувати. «Граф світу» тут будує приклад з шаблонів.</p>'+
  '<h3>Самозабезпечення</h3><p>Оцінюйте повні цикли. Сальдо показує, чи вистачає регулярного виробництва і ренти після покриття потреб. Навіть при додатному сальдо можливий голод до збору. Нестача означає пайки, які не були видані вчасно.</p>'+
- '<p>Кнопки часу й повзунок переглядають обчислені кроки. На останньому кроці «Пуск» повертає до початку. Файл JSON зберігає налаштування, CSV містить вимірювання за кроками.</p>');
+ '<p>Кнопки часу й повзунок переглядають обчислені кроки. На останньому кроці «Повтор» повертає до початку. Файл JSON зберігає налаштування, CSV містить вимірювання за кроками.</p>');
 
 
 function stat(title,v,note,cl=''){
@@ -439,7 +439,7 @@ function details(){
  }
  if(isFamily()){
   put('body',pair('<h3>Родина → село</h3>'+
-    line('Валовий урожай',num(d.harvest)+tag)+line('Від худоби щодня, разом',num(d.livestock))+
+    line('Валовий урожай',num(d.harvest)+tag)+line('Надої за період',num(d.livestock))+
     line('Від забою',num(d.slaughter))+line('Із урожаю пішло на ренту',num(d.rent)),
     '<h3>Село → родина</h3>'+line('Видано на харчування',num(d.eat)+' із '+num(d.eat+d.deficit))+
     line('Видано на посів',num(d.sow))+line('Знос реманенту',num(d.wear))+
@@ -470,8 +470,8 @@ function render(){
    q.linked?'У зв’язці діють обидва шаблони поселень. Усі родини села створені за шаблоном господарства.':
    isEstate()?what:'Жителів у селі — '+num(a.people)+'. Село сплачує ренту без зовнішньої торгівлі.'):what);
  const share=(q.model?q.trial.influence:Object.values(n.influence??{}).reduce((x,y)=>x+y,0))*rules().farm.rentCap;
- put('totals',stat('Сальдо за цикл',sign(last),state, last==null?'':p.lastPeriodShortage?'minus':color(last))+
-   stat(isEstate()?'Отримана рента':'Валовий урожай',num(isEstate()?d.rentIn:d.harvest),isEstate()?'пайків від початку':'Рента '+num(share*100)+' % · '+num(d.rent))+
+ put('totals',stat('Сальдо останнього циклу',sign(last),state, last==null?'':p.lastPeriodShortage?'minus':color(last))+
+   stat(isEstate()?'Отримана рента':'Урожай від початку',num(isEstate()?d.rentIn:d.harvest),isEstate()?'пайків від початку':'Рента '+num(d.rent)+' · '+num(share*100)+(rules().farm.rentBasis==='AfterSeed'?' % після посіву':' % збору'))+
    stat(isFamily()?'Запас села':'Вільна їжа',num(a.food),'На старті '+num(run.initialFood))+
    stat('Невидані пайки',num(p.shortage),num(d.eat)+' з '+num(d.eat+d.deficit)+' видано',p.shortage?'minus':''));
  txt('step','+'+rules().stepHours+' год');txt('cycle','+'+run.periodDays+' діб');

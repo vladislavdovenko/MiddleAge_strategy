@@ -23,7 +23,7 @@ public sealed record Rules(string Food, string Tools, int StepHours, int CycleDa
     decimal RationPerDay, decimal SpeedKmH, decimal Load, FarmRules Farm,
     CropCalendar? DefaultCalendar=null);
 public sealed record Catalog(Rules Rules, Commodity[] Goods, SiteType[] Types, Recipe[] Recipes,
-    ObjectTemplates? Templates=null);
+    ObjectTemplates? Templates=null, string? ProfileName=null);
 
 // One household = one cultivated cell. Sown has already left the communal warehouse.
 public sealed record Household(string Id, int People, decimal Sown, decimal Water = 1,

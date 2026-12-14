@@ -65,7 +65,7 @@ public static class ModelLibrary
     {
         var templates=Validate(profile);
         var trial=profile.Trial;
-        var setup=new GraphSetup(profile.Catalog,new(profile.Name,[],[],[],[],trial.AutoTrade));
+        var setup=new GraphSetup(profile.Catalog with {ProfileName=profile.Name},new(profile.Name,[],[],[],[],trial.AutoTrade));
         Site Create(SettlementTemplate t,string id,double x) =>
             Instantiate(new(setup,new(id,profile.Catalog.Types.Single(k=>k.Id==t.Type).Name,t.Type,
                 0,[],0,new(),0,0,x,285)));
@@ -109,7 +109,7 @@ public static class ModelLibrary
         var newRecipes=source.Recipes.ToDictionary(r=>r.Id);
         var prices=source.Goods.ToDictionary(g=>g.Id,g=>g.Price);
         var catalog=target with {
-            Rules=source.Rules,Templates=templates,
+            Rules=source.Rules,Templates=templates,ProfileName=profile.Name,
             Goods=target.Goods.Select(g=>prices.TryGetValue(g.Id,out var price)?g with {Price=price}:g).ToArray(),
             Recipes=target.Recipes.Select(r=>recipes.Contains(r.Id)?newRecipes.GetValueOrDefault(r.Id,r):r).ToArray()
         };

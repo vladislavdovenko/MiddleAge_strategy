@@ -53,7 +53,7 @@ async function modify(update,msg){
 }
 function stop(){playing=false;$('play').textContent='▷ Пуск'}
 function editOnly(){if(running()||busy){tell('Редагування доступне в початковому стані.',true);return false}return true}
-function open(title,body,fn){
+function openDialog(title,body,fn){
  stop();$('modalTitle').textContent=title;html('body',body);$('dialogError').textContent='';
  action=fn;$('modal').showModal();
 }
@@ -97,7 +97,7 @@ async function editSite(add=false){
  const owners=setup.scenario.sites.filter(o=>kind(o.type).collectsRent&&o.id!==n.id);
  if(t.households&&owners.length)form+='<h3>Частки впливу для ренти</h3><p class="small">Сума до 1. Власність редагується окремо на графі.</p>'+wrap(owners.map((o,i)=>field('inf'+i,o.name,n.influence?.[o.id]??0)).join(''));
  form+='<details><summary>Цільові запаси та ціни</summary><p class="small">Ціль задає мінімальний запас. Вищу норму харчування або реманенту буде збережено.</p>'+cat.goods.map((g,i)=>'<h3>'+esc(g.name)+'</h3>'+wrap(field('target'+i,'Ціль',n.targets?.[g.id]??0)+field('ask'+i,'Продаж',n.asks?.[g.id]??g.price)+field('bid'+i,'Купівля до',n.bids?.[g.id]??g.price))).join('')+'</details>';
- open((add?'Створити · ':'Властивості · ')+t.name,form,async()=>{
+ openDialog((add?'Створити · ':'Властивості · ')+t.name,form,async()=>{
    const obj=structuredClone(n);
    Object.assign(obj,{name:val('name').trim(),coins:number('coins'),wagons:number('wagons'),reserveDays:number('reserve')});
    if(t.households){
@@ -130,7 +130,7 @@ function editFamily(){
  if(!editOnly())return;
  const n=site(selected);
  const h=n.fields;
- open('Господарства · '+n.name,'<label>Родина<select id="family">'+h.map((o,i)=>option(i,o.id)).join('')+'</select></label><div id="one"></div>',async()=>{
+ openDialog('Господарства · '+n.name,'<label>Родина<select id="family">'+h.map((o,i)=>option(i,o.id)).join('')+'</select></label><div id="one"></div>',async()=>{
     const i=+$('family').value;
     await modify(d=>Object.assign(d.scenario.sites.find(v=>v.id===n.id).fields[i],
       {people:number('members'),sown:number('sown'),water:number('humidity'),efficiency:number('productivity'),cattle:number('heads')}));
@@ -144,20 +144,29 @@ function editFamily(){
 function editCycles(){
  if(!editOnly())return;
  const {rules,recipes}=setup.catalog;
- open('Виробничі цикли',
+ const calendar=rules.defaultCalendar;
+ openDialog('Виробничі цикли',
    '<h3>Поля</h3><p>Першого дня село засіває вільні поля, останнього збирає врожай. Окремий розклад можна задати у властивостях села.</p>'+
-   wrap(field('defaultDays','Стандартний період, діб',rules.cycleDays))+
+   wrap(field('defaultDays','Період полів, діб',calendar?.periodDays??rules.cycleDays))+
+   '<p><label><input id="commonDates" type="checkbox" '+(calendar?'checked':'')+'> Власні дати спільного календаря</label></p>'+
+   '<div id="commonPlan" '+(calendar?'':'hidden')+'>'+wrap(field('commonSow','Дні посіву через кому',calendar?.sowDays.join(', ')??1,'text')+
+     field('commonHarvest','Дні збору через кому',calendar?.harvestDays.join(', ')??rules.cycleDays,'text'))+'</div>'+
    '<h3>Майстерні</h3><p>Кількість сировини й продукції в рецепті задана на працівника за одну партію. Довший цикл зменшує випуск за добу.</p>'+
    wrap(recipes.map((r,i)=>field('duration'+i,r.name+', год',r.cycleHours??24)).join(''))+
    '<p class="small">Зміна періодів не змінює крок симуляції, денний раціон або добовий надій. Врожайність і знос задані на один збір.</p>',
    ()=>modify(d=>{
-     d.catalog.rules.cycleDays=number('defaultDays');
+     const days=k=>val(k).split(',').map(v=>Number(v.trim()));
+     const periodDays=number('defaultDays');
+     d.catalog.rules.defaultCalendar=$('commonDates').checked
+        ? {periodDays,sowDays:days('commonSow'),harvestDays:days('commonHarvest')} : null;
+     if(!d.catalog.rules.defaultCalendar)d.catalog.rules.cycleDays=periodDays;
      d.catalog.recipes.forEach((r,i)=>r.cycleHours=number('duration'+i));
    }));
+ $('commonDates').onchange=()=>{$('commonPlan').hidden=!$('commonDates').checked};
 }
 function editCatalog(){
  if(!editOnly())return;
- open('Типи та правила','<p>Додайте тип, товар або рецепт. Каталог і сценарій зберігаються окремими частинами файлу світу.</p><div class="cluster"><button id="cloneType">＋ Тип на основі вибраного</button><button id="newGood">＋ Товар</button></div><p><textarea id="json" rows="18" spellcheck="false">'+esc(JSON.stringify(setup.catalog,null,2))+'</textarea></p>',async()=>{
+ openDialog('Типи та правила','<p>Додайте тип, товар або рецепт. Каталог і сценарій зберігаються окремими частинами файлу світу.</p><div class="cluster"><button id="cloneType">＋ Тип на основі вибраного</button><button id="newGood">＋ Товар</button></div><p><textarea id="json" rows="18" spellcheck="false">'+esc(JSON.stringify(setup.catalog,null,2))+'</textarea></p>',async()=>{
    const c=JSON.parse($('json').value);await modify(d=>d.catalog=c);
  });
  function append(type){
@@ -181,7 +190,7 @@ function editEdge(from,to,index=-1){
  if(layer==='roads')body+=wrap(field('km','Відстань, км',prev.km)+field('diff','Складність',prev.difficulty))+'<p><label><input type="checkbox" id="pass" '+(prev.open?'checked':'')+'> Шлях відкритий</label></p>';
  if(layer==='ownership')body+='<p>Право підпорядкування не змінює частку ренти автоматично. Вкажіть вплив у властивостях села.</p>';
  if(layer==='trade')body+='<p>Заявки стануть видимими на обох ринках. Для перевезення потрібен відкритий шлях.</p>';
- open(graphHelp[layer],body,async()=>{
+ openDialog(graphHelp[layer],body,async()=>{
    const e=layer==='ownership'?{subject:from,lord:to}:{a:from,b:to};
    if(layer==='roads')Object.assign(e,{km:number('km'),difficulty:number('diff'),open:$('pass').checked});
    await modify(d=>{const list=d.scenario[layer];if(index===-1)list.push(e);else list[index]=e});
@@ -303,7 +312,7 @@ function ledger(){
 }
 function render(){
  const r=setup.catalog.rules,sc=setup.scenario;
- $('worldName').textContent=sc.name;
+ $('worldName').textContent=sc.name+(setup.catalog.profileName&&setup.catalog.profileName!==sc.name?' · '+setup.catalog.profileName:'');
  $('clock').textContent=running()?`День ${Math.floor(state.hour/24)+1} · ${String(state.hour%24).padStart(2,'0')}:00`:'Початковий стан';
  $('step').textContent='+'+r.stepHours+' год';$('cycle').textContent='+'+(r.defaultCalendar?.periodDays??r.cycleDays)+' днів';
  $('totals').textContent='Населення '+num(markets.reduce((s,a)=>s+a.population,0))+'  ·  Срібло '+num(state.accounts.reduce((s,a)=>s+a.money,0))+'  ·  Рейси '+state.shipments.length;
@@ -347,7 +356,7 @@ function applyProfile(profile){
  if(!editOnly())return;
  check(profile.format==='economy.model'&&profile.version===1,'Оберіть файл моделі з лабораторії об’єктів.');
  const c=profile.catalog,h=c.templates.household;
- open('Застосувати модель · '+profile.name,
+ openDialog('Застосувати модель · '+profile.name,
    '<p>Світ отримає правила виробництва, календар, норми, базові ціни та шаблони для нових об’єктів.</p>'+
    '<p>Людей у родині — '+esc(h.people)+'. Посів — '+esc(h.sown)+'. Період полів — '+esc(c.rules.defaultCalendar?.periodDays??c.rules.cycleDays)+' діб.</p>'+
    '<h3>Зміни для вже створених об’єктів</h3>'+

@@ -133,9 +133,13 @@ with subprocess.Popen([str(Path(sys.argv[1]).absolute()), "--no-browser", "--por
             expect(editor.locator("#f-count")).to_have_value("10")
             expect(editor.locator("#f-water")).to_have_value("0.8")
             editor.locator("#close").click()
-            with editor.expect_popup() as reopened:
+            expect(editor.locator("#worldName")).to_contain_text(profile["name"])
+            with editor.expect_popup(timeout=8000) as reopened:
                 editor.locator("#study").click()
             expect(reopened.value.locator("#worldName")).to_contain_text("Долина")
+            expect(reopened.value.locator("#p-water")).to_have_value("80")
+            editor.locator("#step").click()
+            expect(editor.locator("#clock")).to_contain_text("06:00")
             page.set_viewport_size({"width": 1366, "height": 768})
             page.screenshot(path="observations/manor.png",full_page=True)
             assert not errors, errors

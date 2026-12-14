@@ -425,7 +425,9 @@ Test("Applying model rules to an unrelated graph preserves its identities and te
     Check(JsonSerializer.Serialize(g)==baseline);
     var restored=EconomySession.Load(s.Clock.Capture());
     Equal(East(restored).Dates!.NextHarvest,288);
-    Equal(At(restored,24).Setup.Catalog.Templates!.Household.People,5);
+    var catalog=At(restored,24).Setup.Catalog;
+    Equal(catalog.Templates!.Household.People,5);
+    Check(catalog.ProfileName==edited.Name);
 });
 Test("Custom schedules override the shared calendar unless the user opts into replacement",()=>{
     var g=LocalCrops(new(8,[1],[8]));
